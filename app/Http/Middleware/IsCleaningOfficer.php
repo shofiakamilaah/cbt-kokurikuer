@@ -11,7 +11,7 @@ class IsCleaningOfficer
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user() || ! $request->user()->isCleaningOfficer()) {
-            abort(403);
+            return redirect()->route('home')->with('error', 'Halaman ini hanya dapat diakses saat kamu sedang bertugas sebagai petugas kebersihan hari ini.');
         }
 
         return $next($request);

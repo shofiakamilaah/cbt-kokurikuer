@@ -42,13 +42,13 @@
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Siswa</p>
             <p class="mt-1 text-xl font-bold text-slate-900">{{ $stats['total'] }}</p>
         </div>
-        <div class="stat-card p-4 border-emerald-200 bg-emerald-50/50">
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Hadir</p>
-            <p class="mt-1 text-xl font-bold text-emerald-800">{{ $stats['present'] }}</p>
+        <div class="stat-card p-4 border-fern/30 bg-gradient-to-br from-white to-olive/15">
+            <p class="text-xs font-semibold uppercase tracking-wider text-fern">Hadir</p>
+            <p class="mt-1 text-xl font-bold text-fern">{{ $stats['present'] }}</p>
         </div>
-        <div class="stat-card p-4 border-blue-200 bg-blue-50/50">
-            <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Izin</p>
-            <p class="mt-1 text-xl font-bold text-blue-800">{{ $stats['permitted'] }}</p>
+        <div class="stat-card p-4 border-sage/40 bg-gradient-to-br from-white to-sage/15">
+            <p class="text-xs font-semibold uppercase tracking-wider text-delft">Izin</p>
+            <p class="mt-1 text-xl font-bold text-delft">{{ $stats['permitted'] }}</p>
         </div>
         <div class="stat-card p-4 border-amber-200 bg-amber-50/50">
             <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Sakit</p>
@@ -76,7 +76,7 @@
                     <h2 class="font-bold text-slate-900">Daftar Kehadiran Siswa: {{ $selectedClassroom?->name ?? '-' }}</h2>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="setAllPresent()" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition">
+                    <button type="button" onclick="setAllPresent()" class="rounded-lg border border-fern/30 bg-gradient-to-r from-olive/20 to-fern/15 px-3 py-1.5 text-xs font-semibold text-fern hover:brightness-95 transition">
                         ✓ Set Semua Hadir
                     </button>
                 </div>

@@ -6,8 +6,8 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <p class="text-sm font-semibold text-primary">{{ today()->translatedFormat('l, d F Y') }}</p>
-            <h1 class="text-2xl font-bold text-slate-900">Pencatatan Penjualan {{ $canteen->name ?? 'Kantin' }}</h1>
-            <p class="mt-1 text-sm text-slate-600">Catat produk makanan yang dijual hari ini: nama makanan, harga satuan, stok awal, dan jumlah yang terjual.</p>
+            <h1 class="text-2xl font-bold text-slate-900">Pencatatan Penjualan Kantin</h1>
+            <p class="mt-1 text-sm text-slate-600">Catat produk makanan yang dijual hari ini: pilih bagian kantin, nama makanan, harga satuan, stok awal, dan sisa stok.</p>
         </div>
         <div>
             @include('partials.archive-actions', ['type' => 'canteen_sales'])
@@ -17,10 +17,22 @@
     {{-- Form Pencatatan --}}
     <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-lg font-bold text-slate-900">Input Data Makanan yang Dijual</h2>
-        <p class="mt-0.5 text-xs text-slate-500">Masukkan nama makanan, harga per porsi/satuan, stok awal persediaan, dan berapa porsi/satuan yang berhasil terjual.</p>
+        <p class="mt-0.5 text-xs text-slate-500">Pilih kantin, nama makanan, harga satuan, stok awal, dan sisa stok akhir. Jumlah terjual otomatis dihitung (Stok Awal - Sisa).</p>
 
-        <form action="{{ route('duty.sales.store') }}" method="POST" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <form action="{{ route('duty.sales.store') }}" method="POST" class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             @csrf
+            <div>
+                <label for="canteen_id" class="mb-1 block text-sm font-semibold text-slate-700">Kantin Bagian Mana</label>
+                <select id="canteen_id" name="canteen_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    @foreach($canteens as $c)
+                        <option value="{{ $c->id }}" @selected(old('canteen_id', $assignedCanteen?->id) == $c->id)>
+                            {{ $c->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('canteen_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
             <div>
                 <label for="item_name" class="mb-1 block text-sm font-semibold text-slate-700">Nama Makanan yang Dijual</label>
                 <input id="item_name" name="item_name" type="text" maxlength="100"
@@ -49,15 +61,15 @@
             </div>
 
             <div>
-                <label for="quantity" class="mb-1 block text-sm font-semibold text-slate-700">Terjual Berapa</label>
-                <input id="quantity" name="quantity" type="number" min="0" max="99999"
-                       value="{{ old('quantity') }}"
-                       placeholder="Misal: 25"
+                <label for="remaining_stock" class="mb-1 block text-sm font-semibold text-slate-700">Sisa Stok Akhir</label>
+                <input id="remaining_stock" name="remaining_stock" type="number" min="0" max="99999"
+                       value="{{ old('remaining_stock') }}"
+                       placeholder="Misal: 5"
                        required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
-                @error('quantity') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('remaining_stock') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
 
-            <div class="sm:col-span-2 lg:col-span-4">
+            <div class="sm:col-span-2 lg:col-span-5">
                 <button type="submit" class="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-white shadow hover:bg-forest transition">
                     + Simpan Data Penjualan Makanan
                 </button>
@@ -72,7 +84,7 @@
             <p class="mt-2 text-2xl font-bold text-slate-800">{{ $sales->count() }} <span class="text-sm font-normal text-slate-500">menu</span></p>
         </div>
         <div class="stat-card p-5">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Terjual</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Terjual (Stok Awal - Sisa)</p>
             <p class="mt-2 text-2xl font-bold text-primary">{{ number_format($totalItemsSold, 0, ',', '.') }} <span class="text-sm font-normal text-slate-500">porsi / item</span></p>
         </div>
         <div class="stat-card p-5 bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200">
@@ -84,7 +96,7 @@
     {{-- Tabel Hasil Penjualan --}}
     <section class="mt-6">
         <div class="flex items-center justify-between">
-            <h2 class="text-lg font-bold text-slate-900">Tabel Hasil Penjualan Hari Ini</h2>
+            <h2 class="text-lg font-bold text-slate-900">Tabel Hasil Penjualan Hari Ini (Arsip Pribadi)</h2>
             <span class="rounded-full bg-olive/30 px-3 py-1 text-xs font-semibold text-slate-700">
                 {{ $sales->count() }} Produk Tercatat
             </span>
@@ -95,11 +107,12 @@
                 <thead class="border-b border-slate-200 bg-slate-50 text-slate-700">
                     <tr>
                         <th class="px-4 py-3.5 w-12 text-center">No</th>
+                        <th class="px-4 py-3.5">Kantin</th>
                         <th class="px-4 py-3.5">Nama Makanan yang Dijual</th>
                         <th class="px-4 py-3.5 text-right">Harga Satuan</th>
                         <th class="px-4 py-3.5 text-center">Stok Awal</th>
-                        <th class="px-4 py-3.5 text-center">Terjual</th>
                         <th class="px-4 py-3.5 text-center">Sisa Stok</th>
+                        <th class="px-4 py-3.5 text-center">Terjual</th>
                         <th class="px-4 py-3.5 text-right">Hasil Penjualan</th>
                         <th class="px-4 py-3.5 text-center w-24">Aksi</th>
                     </tr>
@@ -108,10 +121,10 @@
                     @forelse($sales as $index => $sale)
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="px-4 py-3 text-center text-slate-500 font-medium">{{ $index + 1 }}</td>
+                            <td class="px-4 py-3 text-slate-700 font-semibold">{{ $sale->canteen?->name ?? 'Kantin Utama' }}</td>
                             <td class="px-4 py-3 font-semibold text-slate-900">{{ $sale->item_name }}</td>
                             <td class="px-4 py-3 text-right text-slate-700">Rp {{ number_format($sale->price, 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-center text-slate-700">{{ $sale->initial_stock }}</td>
-                            <td class="px-4 py-3 text-center font-bold text-primary">{{ $sale->quantity }}</td>
                             <td class="px-4 py-3 text-center text-slate-600">
                                 <span @class([
                                     'inline-block px-2 py-0.5 rounded text-xs font-semibold',
@@ -122,6 +135,7 @@
                                     {{ $sale->remaining_stock }}
                                 </span>
                             </td>
+                            <td class="px-4 py-3 text-center font-bold text-primary">{{ $sale->quantity }}</td>
                             <td class="px-4 py-3 text-right font-bold text-emerald-700">
                                 Rp {{ number_format($sale->total, 0, ',', '.') }}
                             </td>
@@ -138,7 +152,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-12 text-center text-slate-400">
+                            <td colspan="9" class="px-4 py-12 text-center text-slate-400">
                                 <svg class="mx-auto h-10 w-10 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
                                 </svg>
@@ -151,13 +165,12 @@
                 @if($sales->isNotEmpty())
                     <tfoot class="border-t-2 border-slate-300 bg-slate-50 font-bold text-slate-900">
                         <tr>
-                            <td colspan="4" class="px-4 py-3.5 text-right font-black uppercase text-xs tracking-wider">
+                            <td colspan="6" class="px-4 py-3.5 text-right font-black uppercase text-xs tracking-wider">
                                 Total Keseluruhan:
                             </td>
                             <td class="px-4 py-3.5 text-center text-primary font-black">
                                 {{ number_format($totalItemsSold, 0, ',', '.') }}
                             </td>
-                            <td class="px-4 py-3.5"></td>
                             <td class="px-4 py-3.5 text-right text-base font-black text-emerald-800">
                                 Rp {{ number_format($salesTotal, 0, ',', '.') }}
                             </td>

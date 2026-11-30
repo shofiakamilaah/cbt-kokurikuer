@@ -11,7 +11,7 @@ class IsCanteenOfficer
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user() || ! $request->user()->isCanteenOfficer()) {
-            abort(403);
+            return redirect()->route('home')->with('error', 'Halaman ini hanya dapat diakses saat kamu sedang bertugas sebagai petugas kantin hari ini.');
         }
 
         return $next($request);

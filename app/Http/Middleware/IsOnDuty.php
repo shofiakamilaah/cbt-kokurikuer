@@ -11,7 +11,7 @@ class IsOnDuty
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user() || ! $request->user()->isOfficer()) {
-            abort(403);
+            return redirect()->route('home')->with('error', 'Kamu tidak memiliki jadwal bertugas aktif hari ini.');
         }
 
         return $next($request);

@@ -8,35 +8,25 @@
         @auth
             <nav class="panel-nav" aria-label="Navigasi panel">
                 @if(auth()->user()->isTeacher())
-                    {{-- Navigasi Guru --}}
-                    <a href="{{ route('admin.dashboard') }}" @class(['panel-nav-link', 'active' => request()->routeIs('admin.dashboard')])>Dashboard</a>
+                    {{-- Navigasi Guru / Pembina --}}
                     <a href="{{ route('admin.attendances.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('admin.attendances.*')])>Absensi Siswa</a>
                     <a href="{{ route('admin.assignments.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('admin.assignments.*')])>Penugasan</a>
+                    <a href="{{ route('admin.toilet-assignments.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('admin.toilet-assignments.*')])>Penugasan Piket Toilet</a>
 
                 @elseif(auth()->user()->isStudent())
-                    {{-- Navigasi Siswa: HANYA PETUGAS BERTUGAS HARI INI YANG BISA AKSES PENCATATAN --}}
-                    @if(auth()->user()->isCanteenOfficer())
-                        <a href="{{ route('duty.dashboard') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.dashboard')])>Tugas Hari Ini</a>
-                        <a href="{{ route('duty.sales.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.sales.*')])>
-                            <span class="font-bold text-primary">Pencatatan Penjualan</span>
-                        </a>
-
-                    @elseif(auth()->user()->isCleaningOfficer())
+                    @if(auth()->user()->isCleaningOfficer())
+                        {{-- Siswa Petugas Kebersihan --}}
                         <a href="{{ route('duty.dashboard') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.dashboard')])>Tugas Hari Ini</a>
                         <a href="{{ route('duty.floors.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.floors.*')])>Denah Lantai</a>
+                        <a href="{{ route('duty.toilet.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.toilet.*')])>Piket Toilet</a>
                         <a href="{{ route('duty.sorted-wastes.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.sorted-wastes.*')])>Pemilahan Sampah</a>
                         <a href="{{ route('duty.activities.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.activities.*')])>Catatan Kegiatan</a>
                         <a href="{{ route('duty.collections.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.collections.*')])>Pengumpulan Limbah</a>
-                        <a href="{{ route('duty.toilet.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.toilet.*')])>Piket Toilet</a>
 
-                    @else
-                        {{-- Siswa yang tidak bertugas / Siswa Kelas 11 & 12 --}}
-                        {{-- Tidak ada menu pencatatan! --}}
-                        @if(auth()->user()->isSeniorStudent() || auth()->user()->dutyAssignments()->where('task_type', 'toilet_duty')->exists())
-                            <a href="{{ route('profile.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('profile.*')])>
-                                <span class="font-bold text-primary">Jadwal Piket Toilet</span>
-                            </a>
-                        @endif
+                    @elseif(auth()->user()->isCanteenOfficer())
+                        {{-- Siswa Petugas Kantin --}}
+                        <a href="{{ route('duty.dashboard') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.dashboard')])>Tugas Hari Ini</a>
+                        <a href="{{ route('duty.sales.index') }}" @class(['panel-nav-link', 'active' => request()->routeIs('duty.sales.*')])>Pencatatan Penjualan</a>
                     @endif
                 @endif
             </nav>

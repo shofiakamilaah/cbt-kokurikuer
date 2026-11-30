@@ -12,11 +12,16 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: '#35858E',
-                        forest: '#174E47',
-                        sage: '#7DA78C',
-                        olive: '#C2D099',
-                        cream: '#E6EEC9',
+                        primary: '#537E72',
+                        forest: '#122B1D',
+                        sage: '#90B7BF',
+                        olive: '#9CC97F',
+                        cream: '#CDDECB',
+                        fern: '#122B1D',
+                        delft: '#537E72',
+                        carolina: '#90B7BF',
+                        pistachio: '#9CC97F',
+                        beige: '#CDDECB',
                     },
                 },
             },

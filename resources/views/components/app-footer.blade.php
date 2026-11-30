@@ -14,8 +14,8 @@
                     Sistem pemantauan dan pencatatan kegiatan kokurikuler siswa untuk membentuk karakter peduli lingkungan, mandiri, disiplin, dan berbudaya kerja prima.
                 </p>
                 <div class="flex flex-wrap gap-2 pt-1">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 border border-emerald-200">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-olive/15 to-fern/15 px-2.5 py-1 text-[11px] font-semibold text-fern border border-fern/30">
+                        <span class="h-1.5 w-1.5 rounded-full bg-fern animate-pulse"></span>
                         Sekolah Adiwiyata
                     </span>
                     <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 border border-slate-200">
@@ -74,8 +74,8 @@
                     @else
                         @if(auth()->user()->isTeacher())
                             <li>
-                                <a href="{{ route('admin.dashboard') }}" class="hover:text-primary transition-colors flex items-center gap-1.5">
-                                    <span class="text-slate-400">→</span> Dashboard Guru
+                                <a href="{{ route('admin.attendances.index') }}" class="hover:text-primary transition-colors flex items-center gap-1.5">
+                                    <span class="text-slate-400">→</span> Absensi Siswa
                                 </a>
                             </li>
                             <li>

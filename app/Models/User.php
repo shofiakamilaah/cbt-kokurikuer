@@ -96,24 +96,30 @@ class User extends Authenticatable
         return str_contains($name, 'XI') || str_contains($name, 'XII');
     }
 
-    // ── Today's assignment helpers (STRICT FOR TODAY ONLY) ──
+    // ── Today's assignment helpers (STRICT FOR TODAY ONLY, NO WEEKENDS) ──
 
     public function todayAssignment(): ?DutyAssignment
     {
+        if (today()->isWeekend()) {
+            return null;
+        }
+
         return $this->dutyAssignments()
             ->whereDate('assignment_date', today()->toDateString())
+            ->whereIn('task_type', ['cleaning', 'toilet_officer', 'canteen'])
             ->first();
     }
 
     public function isCleaningOfficer(): bool
     {
-        if (! $this->isStudent() || $this->isSeniorStudent()) {
+        if (! $this->isStudent() || $this->isSeniorStudent() || today()->isWeekend()) {
             return false;
         }
 
-        $today = $this->todayAssignment();
-
-        return $today !== null && in_array($today->task_type, ['cleaning', 'toilet_officer']);
+        return $this->dutyAssignments()
+            ->whereDate('assignment_date', today()->toDateString())
+            ->whereIn('task_type', ['cleaning', 'toilet_officer'])
+            ->exists();
     }
 
     public function isToiletOfficer(): bool
@@ -123,13 +129,14 @@ class User extends Authenticatable
 
     public function isCanteenOfficer(): bool
     {
-        if (! $this->isStudent() || $this->isSeniorStudent()) {
+        if (! $this->isStudent() || $this->isSeniorStudent() || today()->isWeekend()) {
             return false;
         }
 
-        $today = $this->todayAssignment();
-
-        return $today !== null && $today->task_type === 'canteen';
+        return $this->dutyAssignments()
+            ->whereDate('assignment_date', today()->toDateString())
+            ->where('task_type', 'canteen')
+            ->exists();
     }
 
     public function isOfficer(): bool
@@ -140,6 +147,11 @@ class User extends Authenticatable
     public function isOnDutyToday(): bool
     {
         return $this->isOfficer();
+    }
+
+    public function hasCanteenAssignment(): bool
+    {
+        return $this->isCanteenOfficer();
     }
 
     public function hasCleaningAssignment(): bool

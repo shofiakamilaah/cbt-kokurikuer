@@ -14,6 +14,8 @@ class DutyAssignment extends Model
         'task_type',
         'floor_id',
         'canteen_id',
+        'toilet_location',
+        'task_detail',
         'created_by',
     ];
 
@@ -37,11 +39,19 @@ class DutyAssignment extends Model
 
     public function getTaskLabelAttribute(): string
     {
+        if ($this->task_type === 'toilet_duty') {
+            return 'Piket Toilet' . ($this->task_detail ? ' (' . $this->task_detail . ')' : '');
+        }
+
         return self::TASK_LABELS[$this->task_type] ?? $this->task_type;
     }
 
     public function getLocationNameAttribute(): string
     {
+        if ($this->toilet_location) {
+            return $this->toilet_location;
+        }
+
         if ($this->task_type === 'canteen') {
             return $this->canteen?->name ?? '-';
         }

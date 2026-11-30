@@ -9,9 +9,6 @@
             <h1 class="text-2xl font-bold text-slate-900">Denah Lantai & Pengantaran Tempat Sampah</h1>
             <p class="mt-1 text-sm text-slate-600">Tekan tombol ruangan untuk menandai tempat sampah yang sudah diantar. Tekan kembali untuk membatalkan.</p>
         </div>
-        <div>
-            @include('partials.archive-actions', ['type' => 'waste_deliveries'])
-        </div>
     </div>
 
     {{-- Tabs Lantai --}}

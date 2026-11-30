@@ -8,7 +8,7 @@
         <h1 class="mt-4 text-2xl font-bold text-slate-900">Unggah Petugas {{ $taskLabel }}</h1>
         <p class="mt-2 text-sm text-slate-600">
             Rombel {{ $classroom->name }} · Semester {{ $semester->label }}.
-            Berkas berisi daftar NIS siswa untuk tugas {{ $taskLabel }}.
+            Format berkas: <code>NIS;Nama;Rombel;Rayon;Tugas</code>
         </p>
 
         <div class="mt-6 rounded-xl border border-slate-200 bg-white p-6">
@@ -16,8 +16,8 @@
                 'classroom_id' => $classroom->id,
                 'semester_id' => $semester->id,
                 'assignment_type' => $assignmentType,
-            ]) }}" class="inline-block rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary">
-                Unduh template NIS
+            ]) }}" class="inline-block rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/5 transition">
+                Unduh template CSV / Excel
             </a>
             <form action="{{ route('admin.assignments.import.store') }}" method="POST" enctype="multipart/form-data" class="mt-5">
                 @csrf

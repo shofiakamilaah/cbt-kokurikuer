@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             DemoAssignmentSeeder::class,
             DemoCollectionSeeder::class,
             DemoSortedWasteSeeder::class,
+            ToiletDutySeeder::class,
         ]);
     }
 }

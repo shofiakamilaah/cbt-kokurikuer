@@ -23,15 +23,19 @@ class AssignmentImportController extends Controller
     {
         $context = $this->validatedContext($request);
         $this->ensureScheduledClassroom($context);
+        $classroom = Classroom::find($context['classroom_id']);
 
-        return response()->streamDownload(function (): void {
+        return response()->streamDownload(function () use ($context, $classroom): void {
             $handle = fopen('php://output', 'wb');
             if ($handle === false) {
                 throw new RuntimeException('Template CSV tidak dapat dibuat.');
             }
 
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['NIS'], ';', '"', '\\');
+            fputcsv($handle, ['NIS', 'Nama', 'Rombel', 'Rayon', 'Tugas'], ';', '"', '\\');
+            $sampleClass = $classroom?->name ?? 'PPLG X-1';
+            $sampleTask = $context['assignment_type'] === 'canteen' ? 'kantin' : 'kebersihan gedung siliwangi';
+            fputcsv($handle, ['1251136', 'shofia kamilah wahyudi', $sampleClass, 'Ciawi-4', $sampleTask], ';', '"', '\\');
             fclose($handle);
         }, 'template-'.($context['assignment_type'] === 'cleaning' ? 'kebersihan' : 'kantin').'.csv');
     }

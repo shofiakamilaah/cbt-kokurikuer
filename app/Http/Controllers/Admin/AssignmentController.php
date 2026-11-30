@@ -19,12 +19,23 @@ class AssignmentController extends Controller
     {
         $semesterId = $request->integer('semester_id') ?: Semester::current()?->id;
         $currentSemester = $semesterId ? Semester::find($semesterId) : null;
+
         $scheduledClassroomIds = $currentSemester
             ? DutySchedule::where('semester_id', $currentSemester->id)->distinct()->pluck('classroom_id')
             : collect();
+
+        $assignedClassroomIds = $currentSemester
+            ? Assignment::where('semester_id', $currentSemester->id)
+                ->join('users', 'assignments.student_id', '=', 'users.id')
+                ->distinct()
+                ->pluck('users.classroom_id')
+            : collect();
+
+        $activeClassroomIds = $scheduledClassroomIds->merge($assignedClassroomIds)->unique();
+
         $classroomCards = Classroom::query()
             ->where('grade_level', 10)
-            ->whereIn('id', $scheduledClassroomIds)
+            ->whereIn('id', $activeClassroomIds)
             ->with(['users' => function (HasMany $query) use ($currentSemester): void {
                 $query->where('role', 'student')
                     ->orderBy('name')
@@ -59,6 +70,7 @@ class AssignmentController extends Controller
             'classroom_id' => ['required', 'exists:classrooms,id'],
             'semester_id' => ['required', 'exists:semesters,id'],
             'first_date' => ['required', 'date'],
+            'schedule_mode' => ['nullable', 'in:recurring,single'],
         ]);
 
         $classroom = Classroom::findOrFail($validated['classroom_id']);
@@ -70,18 +82,28 @@ class AssignmentController extends Controller
         $date = Carbon::parse($validated['first_date']);
 
         if ($date->lt($semester->start_date) || $date->gt($semester->end_date)) {
-            return back()->withErrors(['first_date' => 'Tanggal harus berada di rentang semester.']);
+            return back()->withErrors(['first_date' => 'Tanggal harus berada di rentang semester (' . $semester->start_date->format('d/m/Y') . ' - ' . $semester->end_date->format('d/m/Y') . ').']);
         }
 
         $created = 0;
-        while ($date->lte($semester->end_date)) {
-            if (! $date->isSaturday() && ! $date->isSunday()) {
+        $isRecurring = ($validated['schedule_mode'] ?? 'recurring') === 'recurring';
+
+        if (! $isRecurring && $date->isWeekend()) {
+            return back()->withErrors(['first_date' => 'Penugasan tidak dapat dijadwalkan pada hari Sabtu atau Minggu.']);
+        }
+
+        // Jika mode rutin dan tanggal jatuh di akhir pekan, geser ke hari kerja pertama (Senin)
+        if ($isRecurring && $date->isWeekend()) {
+            $date = $date->next(Carbon::MONDAY);
+        }
+
+        do {
+            if (! $date->isWeekend()) {
                 $hasDuplicate = DutySchedule::where('classroom_id', $classroom->id)
                     ->whereDate('duty_date', $date)
                     ->exists();
 
-                $dailyCount = DutySchedule::whereDate('duty_date', $date)->count();
-                if (! $hasDuplicate && $dailyCount < 2) {
+                if (! $hasDuplicate) {
                     $dutySchedule = DutySchedule::create([
                         'classroom_id' => $classroom->id,
                         'semester_id' => $semester->id,
@@ -91,9 +113,14 @@ class AssignmentController extends Controller
                     $created++;
                 }
             }
-            $date->addDays(14);
-        }
 
-        return back()->with('success', "{$created} jadwal rombel berhasil dibuat.");
+            if (! $isRecurring) {
+                break;
+            }
+
+            $date->addDays(14);
+        } while ($date->lte($semester->end_date));
+
+        return back()->with('success', "Rombel {$classroom->name} berhasil ditugaskan ({$created} jadwal jadwal terbentuk).");
     }
 }

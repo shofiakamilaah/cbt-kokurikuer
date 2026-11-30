@@ -6,14 +6,11 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold text-slate-900">Penugasan Siswa</h1>
     </div>
-    <div class="mt-4">
-        @include('partials.archive-actions', ['type' => 'assignments'])
-    </div>
 
-    <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+    <div class="mt-6 flex flex-wrap items-end justify-between gap-4">
         <form action="{{ route('admin.assignments.index') }}" method="GET">
-            <label for="semester_id" class="mb-1 block text-sm font-semibold">Semester</label>
-            <select id="semester_id" name="semester_id" class="rounded-lg border border-slate-300 px-3 py-2" onchange="this.form.submit()">
+            <label for="semester_id" class="mb-1 block text-sm font-semibold text-slate-700">Semester</label>
+            <select id="semester_id" name="semester_id" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm shadow-sm cursor-pointer focus:border-primary focus:ring-1 focus:ring-primary" onchange="this.form.submit()">
                 @foreach($semesters as $semester)
                     <option value="{{ $semester->id }}" @selected($currentSemester?->id === $semester->id)>
                         {{ $semester->label }}
@@ -21,13 +18,27 @@
                 @endforeach
             </select>
         </form>
+
+        <div class="flex items-center gap-2">
+            @include('partials.archive-actions', ['type' => 'assignments'])
+        </div>
     </div>
 
     <section class="mt-6">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-xl font-bold text-slate-900">Rombel yang bertugas</h2>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-slate-900">Rombel yang bertugas</h2>
+                @if($currentSemester)
+                    <p class="text-sm text-slate-600">Semester {{ $currentSemester->label }}</p>
+                @endif
+            </div>
+
             @if($currentSemester)
-                <p class="text-sm text-slate-600">Semester {{ $currentSemester->label }}</p>
+                <button type="button" onclick="openClassroomScheduleModal()"
+                        class="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow hover:bg-forest transition flex items-center gap-2">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    <span>Tugaskan Rombel Baru</span>
+                </button>
             @endif
         </div>
         <div class="grid gap-4 xl:grid-cols-2">
@@ -47,7 +58,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button"
                                     onclick="openStudentModal({{ $classroom->id }}, '{{ $classroom->name }}')"
-                                    class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition shadow-sm flex items-center gap-1"
+                                    class="rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white hover:bg-primary transition shadow-sm flex items-center gap-1"
                                     title="Tambah data siswa manual tanpa import excel">
                                 <span>+ Siswa</span>
                             </button>
@@ -167,7 +178,7 @@
 
             <div class="mt-4">
                 {{-- Form Tambah Rombel Baru --}}
-                <div class="mb-4 rounded-lg border border-teal-100 bg-teal-50/60 p-3.5">
+                <div class="mb-4 rounded-lg border border-sage/40 bg-gradient-to-r from-sage/15 via-white to-olive/15 p-3.5">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">+ Tambah Rombel Kelas 10 Baru</h3>
                     <form action="{{ route('admin.classrooms.store') }}" method="POST" class="mt-2 flex flex-wrap gap-2">
                         @csrf
@@ -189,12 +200,6 @@
                                 <p class="text-xs text-slate-500">{{ $classroom->users_count }} siswa</p>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <button type="button"
-                                        onclick="openStudentModal({{ $classroom->id }}, '{{ $classroom->name }}')"
-                                        class="rounded px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50 hover:underline"
-                                        title="Tambah siswa ke rombel ini">
-                                    + Siswa
-                                </button>
                                 <form action="{{ route('admin.classrooms.destroy', $classroom) }}" method="POST"
                                       onsubmit="return confirm('Hapus rombel \'{{ $classroom->name }}\'? Siswa di dalamnya akan dilepas dari rombel ini.')">
                                     @csrf
@@ -279,7 +284,83 @@
         </div>
     </div>
 
+    {{-- MODAL TUGASKAN ROMBEL BARU --}}
+    <div id="classroom-schedule-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl transition">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Tugaskan Rombel Baru</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Jadwalkan rombel kelas 10 untuk bertugas kokurikuler (bisa bertugas bersamaan).</p>
+                </div>
+                <button type="button" onclick="closeClassroomScheduleModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+
+            <form action="{{ route('admin.assignments.schedule') }}" method="POST" class="mt-4 space-y-4">
+                @csrf
+                <input type="hidden" name="semester_id" value="{{ $currentSemester?->id }}">
+
+                <div>
+                    <label for="modal_classroom_id" class="block text-sm font-semibold text-slate-700 mb-1">Pilih Rombel Kelas 10 *</label>
+                    <select id="modal_classroom_id" name="classroom_id" required
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-primary focus:ring-1 focus:ring-primary">
+                        <option value="">-- Pilih Rombel --</option>
+                        @foreach($gradeTenClassrooms as $c)
+                            <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->users_count }} siswa)</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="modal_first_date" class="block text-sm font-semibold text-slate-700 mb-1">Tanggal Mulai Bertugas *</label>
+                    <input id="modal_first_date" name="first_date" type="date" value="{{ today()->toDateString() }}" required
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Model Penjadwalan</label>
+                    <div class="space-y-2 text-xs">
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100">
+                            <input type="radio" name="schedule_mode" value="recurring" checked class="text-primary focus:ring-primary">
+                            <div>
+                                <span class="font-bold text-slate-800 block">Jadwalkan Rutin Sepanjang Semester (Per 2 Minggu)</span>
+                                <span class="text-slate-500">Rombel ini akan bertugas bergantian setiap 2 minggu sepanjang semester.</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100">
+                            <input type="radio" name="schedule_mode" value="single" class="text-primary focus:ring-primary">
+                            <div>
+                                <span class="font-bold text-slate-800 block">Jadwalkan Hari Ini Saja</span>
+                                <span class="text-slate-500">Untuk rombel yang langsung bertugas bareng hari ini.</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeClassroomScheduleModal()" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-forest transition">
+                        Tugaskan Rombel Ini
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
+        function openClassroomScheduleModal() {
+            const modal = document.getElementById('classroom-schedule-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeClassroomScheduleModal() {
+            const modal = document.getElementById('classroom-schedule-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
         function openStudentModal(classroomId, classroomName) {
             document.getElementById('modal-classroom-id').value = classroomId;
             document.getElementById('modal-classroom-name').textContent = classroomName;

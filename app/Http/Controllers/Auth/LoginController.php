@@ -35,8 +35,8 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $user = $request->user();
 
-        if ($user->isTeacher() && Route::has('admin.dashboard')) {
-            return redirect()->route('admin.dashboard');
+        if ($user->isTeacher()) {
+            return redirect()->route('admin.assignments.index');
         }
 
         if ($user->isOfficer() && Route::has('duty.dashboard')) {

@@ -106,7 +106,7 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'teacher'])
     ->group(function (): void {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', fn () => redirect()->route('admin.assignments.index'))->name('dashboard');
 
         Route::get('/attendances', [AdminAttendanceController::class, 'index'])->name('attendances.index');
         Route::post('/attendances', [AdminAttendanceController::class, 'store'])->name('attendances.store');
@@ -120,6 +120,13 @@ Route::prefix('admin')
         Route::get('/assignments', [AssignmentController::class, 'index'])->name('assignments.index');
         Route::post('/assignments/schedule', [AssignmentController::class, 'generateSchedule'])->name('assignments.schedule');
         Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');
+
+        // Penugasan Piket Toilet oleh Guru
+        Route::get('/toilet-assignments/template', [\App\Http\Controllers\Admin\ToiletAssignmentController::class, 'template'])->name('toilet-assignments.template');
+        Route::get('/toilet-assignments', [\App\Http\Controllers\Admin\ToiletAssignmentController::class, 'index'])->name('toilet-assignments.index');
+        Route::post('/toilet-assignments/import', [\App\Http\Controllers\Admin\ToiletAssignmentController::class, 'import'])->name('toilet-assignments.import');
+        Route::post('/toilet-assignments/manual', [\App\Http\Controllers\Admin\ToiletAssignmentController::class, 'storeManual'])->name('toilet-assignments.manual');
+        Route::delete('/toilet-assignments/{dutyAssignment}', [\App\Http\Controllers\Admin\ToiletAssignmentController::class, 'destroy'])->name('toilet-assignments.destroy');
 
         Route::post('/students', [StudentController::class, 'store'])->name('students.store');
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');

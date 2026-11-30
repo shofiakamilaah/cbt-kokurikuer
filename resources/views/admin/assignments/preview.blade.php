@@ -22,7 +22,9 @@
             <thead class="border-b border-slate-200 bg-slate-50">
                 <tr>
                     <th class="px-4 py-3">NIS</th>
-                    <th class="px-4 py-3">Siswa</th>
+                    <th class="px-4 py-3">Nama</th>
+                    <th class="px-4 py-3">Rombel</th>
+                    <th class="px-4 py-3">Rayon</th>
                     <th class="px-4 py-3">Tugas</th>
                     <th class="px-4 py-3">Status</th>
                     <th class="px-4 py-3">Pesan</th>
@@ -31,14 +33,16 @@
             <tbody>
                 @forelse($rows as $row)
                     <tr class="border-b border-slate-100 last:border-0">
-                        <td class="px-4 py-3">{{ $row['nis'] }}</td>
+                        <td class="px-4 py-3 font-semibold">{{ $row['nis'] }}</td>
                         <td class="px-4 py-3">{{ $row['nama'] }}</td>
+                        <td class="px-4 py-3 text-slate-600">{{ $row['rombel'] ?? '-' }}</td>
+                        <td class="px-4 py-3 text-slate-600">{{ $row['rayon'] ?? '-' }}</td>
                         <td class="px-4 py-3">{{ $row['tugas'] }}</td>
-                        <td class="px-4 py-3">{{ ucfirst($row['status']) }}</td>
-                        <td class="px-4 py-3">{{ $row['message'] ?? '-' }}</td>
+                        <td class="px-4 py-3 font-semibold">{{ ucfirst($row['status']) }}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">{{ $row['message'] ?? '-' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Berkas belum berisi data siswa.</td></tr>
+                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Berkas belum berisi data siswa.</td></tr>
                 @endforelse
             </tbody>
         </table>

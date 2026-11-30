@@ -55,7 +55,7 @@
             {{-- Status Hari Ini --}}
             <div class="mt-5">
                 @if($todayToiletDuty)
-                    <div class="rounded-xl border border-teal-200 bg-teal-50/80 p-5 shadow-sm">
+                    <div class="rounded-xl border border-sage/40 bg-gradient-to-r from-sage/15 via-white to-olive/15 p-5 shadow-sm">
                         <div class="flex items-start gap-3.5">
                             <div class="rounded-xl bg-primary p-2.5 text-white shadow-sm">
                                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -106,7 +106,7 @@
                                     <td class="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
                                         {{ $duty->assignment_date->translatedFormat('d/m/Y') }}
                                         @if($duty->assignment_date->isToday())
-                                            <span class="ml-1.5 rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-800">Hari Ini</span>
+                                            <span class="ml-1.5 rounded-full bg-gradient-to-r from-sage/25 to-olive/25 px-2 py-0.5 text-xs font-semibold text-primary">Hari Ini</span>
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3 font-bold text-slate-900">

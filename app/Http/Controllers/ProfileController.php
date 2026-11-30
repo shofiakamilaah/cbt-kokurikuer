@@ -60,9 +60,10 @@ class ProfileController extends Controller
         $classroomId = $user->isTeacher()
             ? ($filters['classroom_id'] ?? null)
             : $user->classroom_id;
+        $floorId = $filters['floor_id'] ?? null;
 
         // Siswa kelas 11 & 12 tidak perlu query arsip kokurikuler harian
-        $records = $isSeniorStudent
+        $records = $isSeniorStudent && $type !== 'toilet_duty'
             ? new LengthAwarePaginator([], 0, 25)
             : $this->recordsQuery(
                 $type,
@@ -70,13 +71,14 @@ class ProfileController extends Controller
                 $semester,
                 $classroomId,
                 $filters['date'] ?? null,
+                $floorId,
             )->paginate(25)->withQueryString()->through(function (Model $record) use ($type): array {
                 $photoUrl = $type === 'activity_logs' && $record->photo
                     ? Storage::disk('public')->url($record->photo)
                     : null;
                 $values = $this->formatRow($type, $record);
                 if ($photoUrl !== null) {
-                    $values[5] = $photoUrl;
+                    $values[6] = $photoUrl;
                 }
 
                 return [
@@ -155,8 +157,8 @@ class ProfileController extends Controller
         $user = $request->user();
         $this->authorizeArchive($user);
 
-        // Siswa kelas 11 dan 12 tidak memiliki arsip kokurikuler
-        if ($user->isSeniorStudent()) {
+        // Siswa kelas 11 dan 12 tidak memiliki arsip kokurikuler (kecuali piket toilet)
+        if ($user->isSeniorStudent() && $request->query('type') !== 'toilet_duty') {
             return redirect()->route('profile.index')->with('error', 'Siswa kelas 11 dan 12 tidak memiliki arsip harian kokurikuler.');
         }
 
@@ -166,12 +168,15 @@ class ProfileController extends Controller
         $classroomId = $user->isTeacher()
             ? ($filters['classroom_id'] ?? null)
             : $user->classroom_id;
+        $floorId = $filters['floor_id'] ?? null;
+
         $query = $this->recordsQuery(
             $type,
             $user,
             $semester,
             $classroomId,
             $filters['date'] ?? null,
+            $floorId,
         );
 
         return response()->streamDownload(function () use ($query, $type): void {
@@ -212,6 +217,7 @@ class ProfileController extends Controller
             'type' => ['nullable', 'string', Rule::in(array_keys(self::DATA_TYPES))],
             'semester_id' => ['nullable', 'integer', 'exists:semesters,id'],
             'classroom_id' => ['nullable', 'integer', 'exists:classrooms,id'],
+            'floor_id' => ['nullable', 'integer', 'exists:floors,id'],
             'date' => ['nullable', 'date'],
         ]);
     }
@@ -236,6 +242,7 @@ class ProfileController extends Controller
         ?Semester $semester,
         ?int $classroomId,
         ?string $date,
+        ?int $floorId = null,
     ): Builder {
         $query = $this->baseQuery($type);
 
@@ -244,13 +251,17 @@ class ProfileController extends Controller
         }
 
         if ($user->isStudent()) {
-            $this->applyStudentFilter($query, $type, $user->id);
+            $this->applyStudentFilter($query, $type, $user);
         } elseif ($classroomId !== null) {
             $this->applyClassroomFilter($query, $type, $classroomId);
         }
 
-        if ($date !== null) {
+        if ($date !== null && $type !== 'assignments') {
             $this->applyDateFilter($query, $type, $date);
+        }
+
+        if ($floorId !== null && in_array($type, ['toilet_duty', 'activity_logs'])) {
+            $query->where('floor_id', $floorId);
         }
 
         return $query->orderByDesc($this->dateColumn($type))->orderByDesc('id');
@@ -264,7 +275,7 @@ class ProfileController extends Controller
             'sorted_wastes' => SortedWaste::query()->with(['classroom', 'user']),
             'wednesday_collections' => WednesdayCollection::query()->with(['contributor.classroom', 'user']),
             'canteen_sales' => CanteenSale::query()->with(['user.classroom', 'canteen']),
-            'toilet_duty' => DutyAssignment::query()->with(['user.classroom', 'floor', 'creator'])
+            'toilet_duty' => DutyAssignment::query()->with(['user.classroom', 'floor', 'creator', 'attendance.recorder'])
                 ->where('task_type', 'toilet_duty'),
             'attendances' => Attendance::query()->with([
                 'dutyAssignment.user.classroom',
@@ -313,17 +324,25 @@ class ProfileController extends Controller
         $query->whereDate($this->dateColumn($type), $date);
     }
 
-    private function applyStudentFilter(Builder $query, string $type, int $studentId): void
+    private function applyStudentFilter(Builder $query, string $type, User $user): void
     {
         match ($type) {
-            'activity_logs', 'waste_deliveries', 'sorted_wastes', 'canteen_sales', 'toilet_duty' => $query
-                ->where('user_id', $studentId),
-            'wednesday_collections' => $query->where('contributor_id', $studentId),
+            // Arsip perorangan untuk kantin
+            'canteen_sales' => $query->where('user_id', $user->id),
+            // Pemilahan sampah rombel
+            'sorted_wastes' => $query->where('classroom_id', $user->classroom_id),
+            // Catatan kegiatan rombel
+            'activity_logs' => $query->whereHas('user', fn (Builder $q) => $q->where('classroom_id', $user->classroom_id)),
+            // Piket toilet: jika petugas kebersihan/toilet yang membuka, tampilkan semua piket lantai/hari ini
+            'toilet_duty' => $user->isSeniorStudent() ? $query->where('user_id', $user->id) : $query,
+            // Pengumpulan limbah: jika petugas yang membuka, tampilkan semua penyetor hari ini
+            'wednesday_collections' => $user->isCleaningOfficer() ? $query : $query->where('contributor_id', $user->id),
+            'waste_deliveries' => $query->where('user_id', $user->id),
             'attendances' => $query->whereHas(
                 'dutyAssignment',
-                fn (Builder $subQuery) => $subQuery->where('user_id', $studentId),
+                fn (Builder $subQuery) => $subQuery->where('user_id', $user->id),
             ),
-            'assignments' => $query->where('student_id', $studentId),
+            'assignments' => $query->where('student_id', $user->id),
         };
     }
 
@@ -367,14 +386,14 @@ class ProfileController extends Controller
     private function columns(string $type): array
     {
         return match ($type) {
-            'activity_logs' => ['Tanggal', 'Rombel', 'Lantai', 'Kegiatan', 'Keterangan', 'Foto', 'Pencatat'],
+            'activity_logs' => ['Tanggal', 'Waktu', 'Rombel', 'Lantai', 'Jenis Kegiatan', 'Keterangan', 'Foto', 'Pencatat'],
             'waste_deliveries' => ['Tanggal', 'Ruangan', 'Lantai', 'Rombel', 'Petugas'],
-            'sorted_wastes' => ['Tanggal', 'Rombel', 'Organik (kg)', 'Non-organik (kg)', 'Residu (kg)', 'Pencatat'],
-            'wednesday_collections' => ['Tanggal', 'Penyetor', 'NIS', 'Rombel', 'Jenis limbah', 'Jumlah', 'Pencatat'],
-            'canteen_sales' => ['Tanggal', 'Kantin', 'Nama Makanan', 'Harga satuan', 'Stok awal', 'Terjual', 'Total', 'Petugas', 'Rombel'],
-            'attendances' => ['Tanggal', 'Nama', 'NIS', 'Rombel', 'Rayon', 'Tugas', 'Lokasi', 'Status', 'Keterangan', 'Pencatat'],
-            'assignments' => ['Tanggal dicatat', 'Semester', 'Nama', 'NIS', 'Rombel', 'Tugas', 'Dibuat oleh'],
-            'toilet_duty' => ['Tanggal dicatat', 'Nama', 'NIS', 'Rayon', 'Rombel', 'Lantai', 'Dicatat oleh'],
+            'sorted_wastes' => ['Tanggal', 'Rombel', 'Sampah Organik (kg)', 'Sampah Non-organik (kg)', 'Sampah Residu (kg)', 'Total Sampah (kg)', 'Pencatat'],
+            'wednesday_collections' => ['Tanggal', 'Nama Penyetor', 'NIS', 'Rombel', 'Rayon', 'Jenis Limbah', 'Jumlah', 'Pencatat'],
+            'canteen_sales' => ['Tanggal', 'Kantin', 'Nama Makanan', 'Harga Satuan', 'Stok Awal', 'Sisa Stok', 'Terjual', 'Total Penjualan', 'Petugas', 'Rombel'],
+            'attendances' => ['Tanggal', 'Nama Siswa', 'NIS', 'Rombel', 'Rayon', 'Tugas', 'Lokasi', 'Status Kehadiran', 'Keterangan', 'Dicatat Oleh'],
+            'assignments' => ['Tanggal Dicatat', 'Semester', 'Nama Siswa', 'NIS', 'Rombel', 'Tugas', 'Dibuat Oleh'],
+            'toilet_duty' => ['Tanggal', 'Lantai', 'Nama Siswa', 'NIS', 'Rombel', 'Rayon', 'Status Pelaksanaan Jam 12', 'Waktu Dicatat', 'Dicatat Oleh'],
         };
     }
 
@@ -383,19 +402,20 @@ class ProfileController extends Controller
         return match ($type) {
             'activity_logs' => [
                 $record->activity_date->format('d/m/Y'),
-                $record->user->classroom?->name ?? '-',
-                $record->floor?->name ?? 'Semua area',
+                $record->created_at->format('H:i').' WIB',
+                $record->user?->classroom?->name ?? '-',
+                $record->floor?->name ?? 'Semua Area',
                 $record->type_label,
                 $record->description ?? '-',
                 $record->photo ? 'Foto tersedia' : '-',
-                $record->user->name,
+                $record->user?->name ?? '-',
             ],
             'waste_deliveries' => [
                 $record->delivery_date->format('d/m/Y'),
                 $record->room->name,
                 $record->room->floor?->name ?? '-',
-                $record->user->classroom?->name ?? '-',
-                $record->user->name,
+                $record->user?->classroom?->name ?? '-',
+                $record->user?->name ?? '-',
             ],
             'sorted_wastes' => [
                 $record->sorted_date->format('d/m/Y'),
@@ -403,59 +423,64 @@ class ProfileController extends Controller
                 $this->formatDecimal($record->organic_weight),
                 $this->formatDecimal($record->inorganic_weight),
                 $this->formatDecimal($record->residue_weight),
-                $record->user->name,
+                $this->formatDecimal((float)$record->organic_weight + (float)$record->inorganic_weight + (float)$record->residue_weight),
+                $record->user?->name ?? '-',
             ],
             'wednesday_collections' => [
                 $record->collection_date->format('d/m/Y'),
-                $record->contributor->name,
-                $record->contributor->nis ?? '-',
-                $record->contributor->classroom?->name ?? '-',
+                $record->contributor?->name ?? '-',
+                $record->contributor?->nis ?? '-',
+                $record->contributor?->classroom?->name ?? '-',
+                $record->contributor?->rayon ?? '-',
                 $record->waste_label,
                 $record->amount === null
                     ? 'Disetor'
                     : $this->formatDecimal($record->amount).' '.$record->unit,
-                $record->user->name,
+                $record->user?->name ?? '-',
             ],
             'canteen_sales' => [
                 $record->sale_date->format('d/m/Y'),
-                $record->canteen?->name ?? 'Kantin',
+                $record->canteen?->name ?? 'Kantin Utama',
                 $record->item_name,
-                'Rp'.number_format($record->price, 0, ',', '.'),
+                'Rp '.number_format($record->price, 0, ',', '.'),
                 (string) ($record->initial_stock ?? 0),
+                (string) $record->remaining_stock,
                 (string) $record->quantity,
-                'Rp'.number_format($record->total, 0, ',', '.'),
-                $record->user->name,
-                $record->user->classroom?->name ?? '-',
+                'Rp '.number_format($record->total, 0, ',', '.'),
+                $record->user?->name ?? '-',
+                $record->user?->classroom?->name ?? '-',
             ],
             'attendances' => [
-                $record->dutyAssignment->assignment_date->format('d/m/Y'),
-                $record->dutyAssignment->user->name,
-                $record->dutyAssignment->user->nis ?? '-',
-                $record->dutyAssignment->user->classroom?->name ?? '-',
-                $record->dutyAssignment->user->rayon ?? '-',
-                $record->dutyAssignment->task_label,
-                $record->dutyAssignment->location_name,
+                $record->dutyAssignment?->assignment_date?->format('d/m/Y') ?? $record->created_at->format('d/m/Y'),
+                $record->dutyAssignment?->user?->name ?? '-',
+                $record->dutyAssignment?->user?->nis ?? '-',
+                $record->dutyAssignment?->user?->classroom?->name ?? '-',
+                $record->dutyAssignment?->user?->rayon ?? '-',
+                $record->dutyAssignment?->task_label ?? '-',
+                $record->dutyAssignment?->location_name ?? '-',
                 Attendance::STATUS_LABELS[$record->status] ?? $record->status,
                 $record->note ?? '-',
                 $record->recorder?->name ?? 'Guru',
             ],
             'assignments' => [
                 $record->created_at->format('d/m/Y H:i'),
-                $record->semester->label,
-                $record->student->name,
-                $record->student->nis ?? '-',
-                $record->student->classroom?->name ?? '-',
+                $record->semester?->label ?? '-',
+                $record->student?->name ?? '-',
+                $record->student?->nis ?? '-',
+                $record->student?->classroom?->name ?? '-',
                 $record->type_label,
-                $record->creator->name,
+                $record->creator?->name ?? 'Guru',
             ],
             'toilet_duty' => [
                 $record->assignment_date->format('d/m/Y'),
-                $record->user->name,
-                $record->user->nis ?? '-',
-                $record->user->rayon ?? '-',
-                $record->user->classroom?->name ?? '-',
-                $record->location_name,
-                $record->creator?->name ?? 'Guru',
+                $record->floor?->name ?? 'Semua Lantai',
+                $record->user?->name ?? '-',
+                $record->user?->nis ?? '-',
+                $record->user?->classroom?->name ?? '-',
+                $record->user?->rayon ?? '-',
+                $record->attendance?->status === 'present' ? 'Sudah Membersihkan' : 'Belum',
+                $record->attendance ? $record->attendance->created_at->format('H:i').' WIB' : '-',
+                $record->attendance?->recorder?->name ?? ($record->creator?->name ?? 'Guru'),
             ],
         };
     }

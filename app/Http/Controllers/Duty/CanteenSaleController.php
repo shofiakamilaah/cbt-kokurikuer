@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Duty;
 use App\Http\Controllers\Controller;
 use App\Models\Canteen;
 use App\Models\CanteenSale;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,13 +14,20 @@ class CanteenSaleController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $canteen = $user->assignedCanteen() ?? Canteen::first();
-        $canteenId = $canteen?->id ?? 1;
+        $canteens = Canteen::orderBy('name')->get();
+        $assignedCanteen = $user->assignedCanteen() ?? $canteens->first();
 
-        $sales = $this->todaySales($canteenId)->get();
+        // Arsip perorangan (hanya data milik petugas yang sedang login untuk mencegah tabrakan)
+        $sales = CanteenSale::with(['canteen', 'user.classroom'])
+            ->where('user_id', $user->id)
+            ->whereDate('sale_date', today())
+            ->latest()
+            ->get();
 
         return view('duty.sales', [
-            'canteen' => $canteen,
+            'canteens' => $canteens,
+            'canteen' => $assignedCanteen,
+            'assignedCanteen' => $assignedCanteen,
             'assignment' => $user->todayAssignment(),
             'sales' => $sales,
             'salesTotal' => $sales->sum('total'),
@@ -29,40 +35,36 @@ class CanteenSaleController extends Controller
         ]);
     }
 
-    private function todaySales(int $canteenId): Builder
-    {
-        return CanteenSale::with('user.classroom')
-            ->whereDate('sale_date', today())
-            ->where('canteen_id', $canteenId)
-            ->latest();
-    }
-
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'canteen_id' => ['required', 'exists:canteens,id'],
             'item_name' => ['required', 'string', 'max:100'],
             'price' => ['required', 'integer', 'min:0', 'max:10000000'],
             'initial_stock' => ['required', 'integer', 'min:1', 'max:99999'],
-            'quantity' => ['required', 'integer', 'min:0', 'max:99999', 'lte:initial_stock'],
+            'remaining_stock' => ['required', 'integer', 'min:0', 'max:99999', 'lte:initial_stock'],
         ], [
+            'canteen_id.required' => 'Kantin bagian mana wajib dipilih.',
+            'canteen_id.exists' => 'Kantin yang dipilih tidak valid.',
             'item_name.required' => 'Nama makanan yang dijual wajib diisi.',
             'price.required' => 'Harga satuan wajib diisi.',
             'initial_stock.required' => 'Stok awal wajib diisi.',
-            'quantity.required' => 'Jumlah terjual wajib diisi.',
-            'quantity.lte' => 'Jumlah terjual tidak boleh melebihi stok awal.',
+            'remaining_stock.required' => 'Sisa stok wajib diisi.',
+            'remaining_stock.lte' => 'Sisa stok tidak boleh melebihi stok awal.',
         ]);
 
         $user = $request->user();
-        $canteen = $user->assignedCanteen() ?? Canteen::first();
+        // Logika dibalik: stok_awal - sisa = terjual
+        $quantitySold = (int) $validated['initial_stock'] - (int) $validated['remaining_stock'];
 
         CanteenSale::create([
             'user_id' => $user->id,
-            'canteen_id' => $canteen?->id ?? 1,
+            'canteen_id' => $validated['canteen_id'],
             'sale_date' => today()->toDateString(),
             'item_name' => $validated['item_name'],
             'price' => $validated['price'],
             'initial_stock' => $validated['initial_stock'],
-            'quantity' => $validated['quantity'],
+            'quantity' => $quantitySold,
         ]);
 
         return redirect()->route('duty.sales.index')->with('success', 'Catatan penjualan makanan berhasil disimpan.');
@@ -72,9 +74,9 @@ class CanteenSaleController extends Controller
     {
         $user = $request->user();
 
+        // Hanya pemilik catatan sendiri yang dapat menghapus (arsip perorangan)
         abort_unless(
-            ($sale->user_id === $user->id || $sale->user?->classroom_id === $user->classroom_id)
-                && $sale->sale_date->toDateString() === today()->toDateString(),
+            $sale->user_id === $user->id && $sale->sale_date->toDateString() === today()->toDateString(),
             403
         );
 

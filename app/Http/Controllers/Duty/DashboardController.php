@@ -17,15 +17,14 @@ class DashboardController extends Controller
     {
         $student = $request->user();
 
-        // Hanya siswa bertugas (officer) hari ini yang bisa mengakses dashboard tugas/pencatatan
         if (! $student || ! $student->isOfficer()) {
-            return redirect()->route('home')->with('error', 'Kamu tidak memiliki penugasan piket/petugas kokurikuler hari ini.');
+            return redirect()->route('home')->with('error', 'Kamu belum memiliki penugasan petugas kokurikuler.');
         }
 
         $assignment = $student->todayAssignment();
 
         if ($assignment === null) {
-            return redirect()->route('home')->with('error', 'Kamu tidak memiliki penugasan piket/petugas kokurikuler hari ini.');
+            return redirect()->route('home')->with('error', 'Kamu tidak memiliki jadwal bertugas aktif hari ini.');
         }
 
         $assignment->load(['floor', 'canteen']);
