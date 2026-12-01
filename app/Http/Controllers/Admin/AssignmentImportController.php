@@ -8,6 +8,8 @@ use App\Models\Classroom;
 use App\Models\DutySchedule;
 use App\Models\Semester;
 use App\Services\AssignmentImportService;
+use App\Services\DutyAssignmentSyncService;
+use App\Services\XlsxSpreadsheet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,25 +21,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssignmentImportController extends Controller
 {
-    public function template(Request $request): StreamedResponse
+    public function template(Request $request, XlsxSpreadsheet $spreadsheet): StreamedResponse
     {
         $context = $this->validatedContext($request);
         $this->ensureScheduledClassroom($context);
-        $classroom = Classroom::find($context['classroom_id']);
 
-        return response()->streamDownload(function () use ($context, $classroom): void {
-            $handle = fopen('php://output', 'wb');
-            if ($handle === false) {
-                throw new RuntimeException('Template CSV tidak dapat dibuat.');
-            }
-
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['NIS', 'Nama', 'Rombel', 'Rayon', 'Tugas'], ';', '"', '\\');
-            $sampleClass = $classroom?->name ?? 'PPLG X-1';
-            $sampleTask = $context['assignment_type'] === 'canteen' ? 'kantin' : 'kebersihan gedung siliwangi';
-            fputcsv($handle, ['1251136', 'shofia kamilah wahyudi', $sampleClass, 'Ciawi-4', $sampleTask], ';', '"', '\\');
-            fclose($handle);
-        }, 'template-'.($context['assignment_type'] === 'cleaning' ? 'kebersihan' : 'kantin').'.csv');
+        return $spreadsheet->download(
+            ['NIS', 'Nama', 'Rombel', 'Rayon', 'Tugas'],
+            [array_fill(0, 5, '')],
+            'TemplatePenugasan',
+            'template-'.($context['assignment_type'] === 'cleaning' ? 'kebersihan' : 'kantin').'.xlsx',
+        );
     }
 
     public function create(Request $request): View
@@ -56,7 +50,7 @@ class AssignmentImportController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt,xlsx'],
             'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
             'semester_id' => ['required', 'integer', 'exists:semesters,id'],
             'assignment_type' => ['required', 'string', Rule::in(array_keys(Assignment::TYPES))],
@@ -111,8 +105,7 @@ class AssignmentImportController extends Controller
         string $path,
         array $context,
         AssignmentImportService $assignmentImportService,
-    ): array
-    {
+    ): array {
         return $assignmentImportService->parseStoredFile(
             $path,
             $context['classroom_id'],
@@ -140,7 +133,7 @@ class AssignmentImportController extends Controller
     }
 
     /**
-     * @param array{classroom_id: int, semester_id: int, assignment_type: string} $context
+     * @param  array{classroom_id: int, semester_id: int, assignment_type: string}  $context
      */
     private function ensureScheduledClassroom(array $context): void
     {
@@ -226,7 +219,7 @@ class AssignmentImportController extends Controller
                 }
 
                 if ($assignment->student) {
-                    \App\Services\DutyAssignmentSyncService::syncForStudent($assignment->student);
+                    DutyAssignmentSyncService::syncForStudent($assignment->student);
                 }
             }
         });

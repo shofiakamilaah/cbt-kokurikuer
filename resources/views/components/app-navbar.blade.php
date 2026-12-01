@@ -1,8 +1,8 @@
 <header class="site-header">
     <div @class(['app-navbar-inner', 'has-navigation' => auth()->check()])>
-        <a href="{{ route('home') }}" class="site-brand flex shrink-0 items-center gap-3 font-bold group" title="Kembali ke Beranda">
-            <span class="brand-mark text-sm font-black group-hover:scale-105 transition-transform">KW</span>
-            <span class="group-hover:text-primary transition-colors">Kokurikuler Wikrama</span>
+        <a href="{{ route('home') }}" class="site-brand flex shrink-0 items-center gap-3 font-bold group" title="BERSERI (Bersih, Sehat, Asri) - Kembali ke Beranda">
+            <span class="brand-mark text-xs font-black group-hover:scale-105 transition-transform">BSA</span>
+            <span class="group-hover:text-primary transition-colors">BERSERI</span>
         </a>
 
         @auth

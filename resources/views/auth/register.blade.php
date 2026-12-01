@@ -6,12 +6,12 @@
     <div class="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-white/70 bg-white shadow-[0_24px_70px_rgba(27,67,57,0.12)] md:grid-cols-[0.9fr_1.1fr]">
         <div class="hidden flex-col justify-between bg-gradient-to-br from-forest to-primary p-9 text-white md:flex">
             <div>
-                <span class="brand-mark text-sm font-black">KW</span>
-                <p class="mt-12 text-xs font-bold uppercase tracking-[0.18em] text-white/65">Ruang kokurikuler</p>
+                <span class="brand-mark text-xs font-black">BSA</span>
+                <p class="mt-12 text-xs font-bold uppercase tracking-[0.18em] text-white/65">BERSERI · Bersih, Sehat, Asri</p>
                 <h1 class="mt-3 text-3xl font-bold leading-tight text-white">Satu langkah kecil,<br>perubahan besar.</h1>
                 <p class="mt-4 max-w-xs text-sm leading-6 text-white/75">Kelola kegiatan dan temukan peranmu dalam menjaga lingkungan sekolah.</p>
             </div>
-            <p class="text-xs text-white/60">Kokurikuler Wikrama · {{ date('Y') }}</p>
+            <p class="text-xs text-white/60">BERSERI (Bersih, Sehat, Asri) · {{ date('Y') }}</p>
         </div>
 
         <div class="auth-card border-0 p-6 shadow-none sm:p-9">

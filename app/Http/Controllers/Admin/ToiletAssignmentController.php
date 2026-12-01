@@ -7,12 +7,12 @@ use App\Models\Classroom;
 use App\Models\DutyAssignment;
 use App\Models\Floor;
 use App\Models\User;
+use App\Services\XlsxSpreadsheet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ToiletAssignmentController extends Controller
@@ -38,7 +38,7 @@ class ToiletAssignmentController extends Controller
                     $uq->where('name', 'like', "%{$search}%")
                         ->orWhere('nis', 'like', "%{$search}%");
                 })->orWhere('toilet_location', 'like', "%{$search}%")
-                  ->orWhere('task_detail', 'like', "%{$search}%");
+                    ->orWhere('task_detail', 'like', "%{$search}%");
             });
         }
 
@@ -57,27 +57,20 @@ class ToiletAssignmentController extends Controller
         ]);
     }
 
-    public function template(): StreamedResponse
+    public function template(XlsxSpreadsheet $spreadsheet): StreamedResponse
     {
-        return response()->streamDownload(function (): void {
-            $handle = fopen('php://output', 'wb');
-            if ($handle === false) {
-                throw new RuntimeException('Template CSV tidak dapat dibuat.');
-            }
-
-            fwrite($handle, "\xEF\xBB\xBF");
-            // Header sesuai format permintaan pengguna
-            fputcsv($handle, ['NIS', 'Nama', 'Rombel', 'Rayon', 'Toilet Mana', 'Tugas'], ';', '"', '\\');
-            // Contoh data seeder pengguna
-            fputcsv($handle, ['12511074', 'abdul', 'DKV XI-3', 'Ciawi-5', 'toilet mewah no 3', 'tugas a'], ';', '"', '\\');
-            fclose($handle);
-        }, 'template-penugasan-piket-toilet.csv');
+        return $spreadsheet->download(
+            ['NIS', 'Nama', 'Rombel', 'Rayon', 'Toilet Mana', 'Tugas'],
+            [array_fill(0, 6, '')],
+            'TemplatePenugasanPiketToilet',
+            'template-penugasan-piket-toilet.xlsx',
+        );
     }
 
-    public function import(Request $request): RedirectResponse
+    public function import(Request $request, XlsxSpreadsheet $spreadsheet): RedirectResponse
     {
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt,xlsx'],
             'assignment_date' => ['nullable', 'date'],
         ]);
 
@@ -89,22 +82,30 @@ class ToiletAssignmentController extends Controller
             return back()->withErrors(['file' => 'Berkas kosong atau tidak dapat dibaca.']);
         }
 
-        // Bersihkan BOM UTF-8, UTF-16, dan normalisasi baris baru
-        $content = preg_replace('/^(\xEF\xBB\xBF|\xFF\xFE|\xFE\xFF)/', '', $content);
-        $content = str_replace(["\r\n", "\r"], "\n", $content);
-        $lines = explode("\n", $content);
+        if (str_starts_with($content, "PK\x03\x04")) {
+            $sourceRows = $spreadsheet->readFirstWorksheet($file->getRealPath());
+        } else {
+            // Bersihkan BOM UTF-8, UTF-16, dan normalisasi baris baru
+            $content = preg_replace('/^(\xEF\xBB\xBF|\xFF\xFE|\xFE\xFF)/', '', $content);
+            $content = str_replace(["\r\n", "\r"], "\n", $content);
+            $lines = explode("\n", $content);
+            $sourceRows = [];
+
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if ($line === '') {
+                    continue;
+                }
+
+                // Deteksi pemisah (titik koma, tab, atau koma)
+                $delimiter = str_contains($line, ';') ? ';' : (str_contains($line, "\t") ? "\t" : ',');
+                $sourceRows[] = str_getcsv($line, $delimiter, '"', '\\');
+            }
+        }
 
         $rows = [];
-        foreach ($lines as $line) {
-            $line = trim($line);
-            if ($line === '') {
-                continue;
-            }
-
-            // Deteksi pemisah (titik koma, tab, atau koma)
-            $delimiter = str_contains($line, ';') ? ';' : (str_contains($line, "\t") ? "\t" : ',');
-            $cells = str_getcsv($line, $delimiter, '"', '\\');
-            $cells = array_map(fn ($c) => trim((string) $c), $cells);
+        foreach ($sourceRows as $cells) {
+            $cells = array_map(fn ($cell) => trim((string) $cell), $cells);
 
             // Abaikan jika baris ini adalah baris header (misal: "NIS", "Nama", dll)
             $firstCell = mb_strtolower($cells[0] ?? '');
@@ -123,7 +124,7 @@ class ToiletAssignmentController extends Controller
         }
 
         if (empty($rows)) {
-            return back()->withErrors(['file' => 'Tidak ditemukan data siswa yang valid pada berkas. Pastikan menggunakan format: NIS;Nama;Rombel;Rayon;Toilet Mana;Tugas']);
+            return back()->withErrors(['file' => 'Tidak ditemukan data siswa yang valid pada berkas. Pastikan kolom berurutan: NIS, Nama, Rombel, Rayon, Toilet Mana, Tugas.']);
         }
 
         $successCount = 0;
@@ -147,12 +148,12 @@ class ToiletAssignmentController extends Controller
                 if (! $student) {
                     $classroom = $rombel !== '' ? Classroom::where('name', $rombel)->first() : null;
                     $student = User::create([
-                        'name' => $nama ?: ('Siswa ' . $nis),
+                        'name' => $nama ?: ('Siswa '.$nis),
                         'nis' => $nis,
                         'role' => 'student',
                         'classroom_id' => $classroom?->id,
                         'rayon' => $rayon ?: null,
-                        'email' => $nis . '@wikrama.test',
+                        'email' => $nis.'@wikrama.test',
                         'password' => Hash::make($nis),
                     ]);
                 } else {
@@ -212,12 +213,12 @@ class ToiletAssignmentController extends Controller
 
         if (! $student) {
             $student = User::create([
-                'name' => $validated['nama'] ?: ('Siswa ' . $validated['nis']),
+                'name' => $validated['nama'] ?: ('Siswa '.$validated['nis']),
                 'nis' => $validated['nis'],
                 'role' => 'student',
                 'classroom_id' => $validated['classroom_id'] ?? null,
                 'rayon' => $validated['rayon'] ?? null,
-                'email' => $validated['nis'] . '@wikrama.test',
+                'email' => $validated['nis'].'@wikrama.test',
                 'password' => Hash::make($validated['nis']),
             ]);
         }

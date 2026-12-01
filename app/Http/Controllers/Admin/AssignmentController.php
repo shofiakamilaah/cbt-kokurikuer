@@ -7,11 +7,15 @@ use App\Models\Assignment;
 use App\Models\Classroom;
 use App\Models\DutySchedule;
 use App\Models\Semester;
+use App\Models\User;
+use App\Services\DutyAssignmentSyncService;
+use App\Services\XlsxSpreadsheet;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssignmentController extends Controller
 {
@@ -57,6 +61,45 @@ class AssignmentController extends Controller
         ]);
     }
 
+    public function exportStudents(Request $request, XlsxSpreadsheet $spreadsheet): StreamedResponse
+    {
+        $validated = $request->validate([
+            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
+            'semester_id' => ['required', 'integer', 'exists:semesters,id'],
+        ]);
+        $classroom = Classroom::query()
+            ->whereKey($validated['classroom_id'])
+            ->where('grade_level', 10)
+            ->firstOrFail();
+        $semester = Semester::findOrFail($validated['semester_id']);
+        $students = User::query()
+            ->where('role', 'student')
+            ->where('classroom_id', $classroom->id)
+            ->with(['semesterAssignments' => function (HasMany $query) use ($semester): void {
+                $query->where('semester_id', $semester->id);
+            }])
+            ->orderBy('id');
+
+        $rows = (function () use ($students, $classroom): \Generator {
+            foreach ($students->lazy(500) as $student) {
+                yield [
+                    $student->nis ?? '',
+                    $student->name,
+                    $classroom->name,
+                    $student->rayon ?? '',
+                    $student->semesterAssignments->first()?->type_label ?? 'Belum ditentukan',
+                ];
+            }
+        })();
+
+        return $spreadsheet->download(
+            ['NIS', 'Nama', 'Rombel', 'Rayon', 'Tugas'],
+            $rows,
+            'DataSiswa',
+            "siswa-rombel-{$classroom->id}-semester-{$semester->id}.xlsx",
+        );
+    }
+
     public function destroy(Assignment $assignment): RedirectResponse
     {
         $assignment->delete();
@@ -82,7 +125,7 @@ class AssignmentController extends Controller
         $date = Carbon::parse($validated['first_date']);
 
         if ($date->lt($semester->start_date) || $date->gt($semester->end_date)) {
-            return back()->withErrors(['first_date' => 'Tanggal harus berada di rentang semester (' . $semester->start_date->format('d/m/Y') . ' - ' . $semester->end_date->format('d/m/Y') . ').']);
+            return back()->withErrors(['first_date' => 'Tanggal harus berada di rentang semester ('.$semester->start_date->format('d/m/Y').' - '.$semester->end_date->format('d/m/Y').').']);
         }
 
         $created = 0;
@@ -109,7 +152,7 @@ class AssignmentController extends Controller
                         'semester_id' => $semester->id,
                         'duty_date' => $date->toDateString(),
                     ]);
-                    \App\Services\DutyAssignmentSyncService::syncForClassroomSchedule($classroom, $dutySchedule);
+                    DutyAssignmentSyncService::syncForClassroomSchedule($classroom, $dutySchedule);
                     $created++;
                 }
             }

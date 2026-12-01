@@ -84,4 +84,36 @@ class CanteenSaleController extends Controller
 
         return redirect()->route('duty.sales.index')->with('success', 'Catatan penjualan berhasil dihapus.');
     }
+
+    public function update(Request $request, CanteenSale $sale): RedirectResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $sale->user_id === $user->id && $sale->sale_date->toDateString() === today()->toDateString(),
+            403
+        );
+
+        $validated = $request->validate([
+            'price' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'initial_stock' => ['required', 'integer', 'min:1', 'max:99999'],
+            'remaining_stock' => [
+                'required',
+                'integer',
+                'min:0',
+                'max:99999',
+                'lte:initial_stock',
+            ],
+        ], [
+            'remaining_stock.lte' => 'Sisa stok tidak boleh melebihi stok awal.',
+        ]);
+
+        $sale->update([
+            'price' => $validated['price'],
+            'initial_stock' => $validated['initial_stock'],
+            'quantity' => $validated['initial_stock'] - $validated['remaining_stock'],
+        ]);
+
+        return redirect()->route('duty.sales.index')->with('success', 'Catatan penjualan berhasil diperbarui.');
+    }
 }

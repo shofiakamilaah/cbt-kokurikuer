@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>BERSERI User Manual - Bersih, Sehat, Asri</title>
+<style>
+@page {
+    size: A4 portrait;
+    margin: 15mm 16mm 18mm 16mm;
+}
+@page :first {
+    margin: 0;
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+    color: #1e293b;
+    font-size: 10.5pt;
+    line-height: 1.55;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+}
+
+/* Cover Page */
+.cover-page {
+    position: relative;
+    width: 210mm;
+    height: 296mm;
+    overflow: hidden;
+    background: linear-gradient(160deg, #f8fbf8 0%, #eef5ef 60%, #e4efe6 100%);
+    padding: 28mm 22mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+}
+.cover-shape-tr {
+    position: absolute;
+    top: -35mm;
+    right: -35mm;
+    width: 120mm;
+    height: 120mm;
+    background: linear-gradient(135deg, #122B1D 0%, #537E72 65%, #9CC97F 100%);
+    transform: rotate(45deg);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(18,43,29,0.22);
+}
+.cover-shape-tr2 {
+    position: absolute;
+    top: 18mm;
+    right: -18mm;
+    width: 55mm;
+    height: 55mm;
+    background: linear-gradient(135deg, #9CC97F 0%, #90B7BF 100%);
+    transform: rotate(45deg);
+    border-radius: 10px;
+    opacity: 0.9;
+}
+.cover-shape-bl {
+    position: absolute;
+    bottom: -35mm;
+    left: -35mm;
+    width: 105mm;
+    height: 105mm;
+    background: linear-gradient(135deg, #122B1D 0%, #537E72 100%);
+    transform: rotate(45deg);
+    border-radius: 14px;
+}
+.cover-shape-bl2 {
+    position: absolute;
+    bottom: 12mm;
+    left: 22mm;
+    width: 34mm;
+    height: 34mm;
+    background: #9CC97F;
+    transform: rotate(45deg);
+    border-radius: 6px;
+}
+.cover-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.cover-badge {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #122B1D 0%, #537E72 60%, #9CC97F 100%);
+    color: #fff;
+    font-weight: 900;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(18,43,29,0.25);
+}
+.cover-org {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #122B1D;
+}
+.cover-main {
+    position: relative;
+    z-index: 2;
+    margin-top: -15mm;
+}
+.cover-title {
+    font-size: 52pt;
+    font-weight: 900;
+    line-height: 1.02;
+    color: #122B1D;
+    letter-spacing: -1.5px;
+    margin: 0;
+}
+.cover-subtitle-big {
+    font-size: 40pt;
+    font-weight: 900;
+    line-height: 1.08;
+    color: #537E72;
+    letter-spacing: -1px;
+    margin: 4px 0 18px 0;
+}
+.cover-desc {
+    font-size: 13pt;
+    color: #334155;
+    max-width: 140mm;
+}
+.cover-desc strong {
+    color: #122B1D;
+}
+.cover-footer {
+    position: relative;
+    z-index: 2;
+    align-self: flex-end;
+    text-align: right;
+    font-size: 10.5pt;
+    color: #1e293b;
+}
+.cover-footer div {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.page-break {
+    page-break-before: always;
+}
+.doc-section {
+    max-width: 178mm;
+    margin: 0 auto 14px auto;
+}
+h1.sec-title {
+    text-align: center;
+    font-size: 15pt;
+    font-weight: 800;
+    color: #122B1D;
+    margin: 0 0 18px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+h2.chapter-title {
+    font-size: 13pt;
+    font-weight: 800;
+    color: #122B1D;
+    border-bottom: 2px solid #537E72;
+    padding-bottom: 4px;
+    margin: 18px 0 10px 0;
+}
+h3.sub-title {
+    font-size: 11.5pt;
+    font-weight: 800;
+    color: #122B1D;
+    margin: 14px 0 6px 0;
+}
+h4.sub-sub-title {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #537E72;
+    margin: 10px 0 4px 0;
+}
+p {
+    margin: 0 0 8px 0;
+    text-align: justify;
+}
+ul, ol {
+    margin: 4px 0 10px 0;
+    padding-left: 20px;
+}
+li {
+    margin-bottom: 3px;
+}
+
+.toc-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.toc-item {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dotted #94a3b8;
+    padding: 1.5px 0;
+    font-size: 8.8pt;
+    line-height: 1.3;
+}
+.toc-item.lvl1 { font-weight: 700; color: #122B1D; margin-top: 1px; }
+.toc-item.lvl2 { padding-left: 18px; font-weight: 600; color: #334155; }
+.toc-item.lvl3 { padding-left: 36px; color: #475569; font-size: 10pt; }
+
+figure.screenshot-fig {
+    margin: 8px 0 14px 0;
+    text-align: center;
+    break-inside: avoid;
+}
+figure.screenshot-fig img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 3px 12px rgba(15,23,42,0.08);
+}
+figure.screenshot-fig figcaption {
+    font-size: 8.5pt;
+    color: #64748b;
+    margin-top: 4px;
+    font-style: italic;
+}
+
+.step-block {
+    break-inside: avoid;
+    margin-bottom: 14px;
+}
+
+pre.csv-box {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: Consolas, monospace;
+    font-size: 9pt;
+    overflow-x: auto;
+    margin: 6px 0 12px 0;
+}
+
+.manual-footer-bar {
+    margin-top: 22px;
+    border-top: 2px solid #122B1D;
+    padding-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #122B1D;
+}
+.flowchart-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 14px;
+    text-align: center;
+    margin: 10px 0;
+    break-inside: avoid;
+}
+</style>
+</head>
+<body>
+
+<section class="cover-page">
+    <div class="cover-shape-tr"></div>
+    <div class="cover-shape-tr2"></div>
+    <div class="cover-shape-bl"></div>
+    <div class="cover-shape-bl2"></div>
+
+    <div class="cover-header">
+        <div class="cover-badge">BSA</div>
+        <div>
+            <div class="cover-org">PPLG SMK Wikrama Bogor</div>
+            <div style="font-size: 10pt; color: #537E72; font-weight: 600;">Sekolah Adiwiyata &amp; Berbudaya Kerja</div>
+        </div>
+    </div>
+
+    <div class="cover-main">
+        <h1 class="cover-title">BERSERI</h1>
+        <div class="cover-subtitle-big">USER MANUAL</div>
+        <p class="cover-desc">
+            <strong>BERSERI (Bersih, Sehat, Asri):</strong> Sistem Informasi Manajemen Kegiatan Kokurikuler &amp; Pembiasaan Sekolah di SMK Wikrama Bogor
+        </p>
+    </div>
+
+    <div class="cover-footer">
+        <div><span>🌐</span> <strong>smkwikrama.sch.id</strong></div>
+        <div><span>✉️</span> <strong>prohumas@smkwikrama.sch.id</strong></div>
+    </div>
+</section>
+
+<section class="doc-section">
+    <h1 class="sec-title">KATA PENGANTAR</h1>
+
+    <p>Puji dan syukur kehadirat Allah SWT atas segala rahmat, karunia, serta hidayah-Nya sehingga Buku Panduan Pengguna (User Manual) <strong>BERSERI (Bersih, Sehat, Asri) – Sistem Informasi Manajemen Kokurikuler SMK Wikrama Bogor</strong> ini dapat diselesaikan dengan baik.</p>
+
+    <p><strong>BERSERI</strong> merupakan sistem informasi berbasis web yang dikembangkan untuk mendukung kebutuhan warga SMK Wikrama Bogor dalam pengelolaan kegiatan kokurikuler siswa secara lebih efektif, terstruktur, dan terdokumentasi. Sistem ini hadir sebagai solusi atas proses penjadwalan petugas, pencatatan absensi, pemantauan kebersihan ruangan, verifikasi piket toilet, penimbangan sampah, pengumpulan limbah Rabu, hingga pencatatan penjualan kantin yang sebelumnya masih dilakukan secara manual.</p>
+
+    <p>Melalui <strong>BERSERI</strong>, guru pembina dapat menyusun jadwal penugasan rombel per semester, mengelola daftar petugas kebersihan, kantin, serta piket toilet, hingga memantau kehadiran dan mengunduh arsip laporan dalam format Excel/CSV. Di sisi lain, siswa hanya memperoleh akses operasional pada hari saat dirinya ditugaskan oleh guru, sedangkan pada hari di luar jadwal serta akhir pekan (Sabtu &amp; Minggu) sistem secara otomatis mengembalikan hak akses ke tampilan siswa biasa.</p>
+
+    <p>Pengembangan sistem ini diharapkan dapat membantu menciptakan lingkungan sekolah yang bersih, sehat, asri, meningkatkan kedisiplinan peserta didik, serta mendukung transformasi digital di lingkungan SMK Wikrama Bogor.</p>
+
+    <p>Buku Panduan Pengguna ini disusun sebagai acuan bagi seluruh pengguna dalam mengoperasikan sistem <strong>BERSERI</strong>. Panduan ini mencakup penjelasan fitur utama seperti Register, Login, Logout, Penugasan Guru, Penugasan Piket Toilet, Absensi Siswa, Pengisian Denah Lantai, Piket Toilet Jam 12, Pemilahan Sampah, Catatan Kegiatan, Pengumpulan Limbah, Pencatatan Penjualan Kantin, beserta jendela modal dan contoh hasil Export Excel. Setiap bagian dilengkapi tangkapan layar terbaru lengkap dengan kotak penanda bernomor.</p>
+
+    <p>Akhir kata, semoga Buku Panduan Pengguna <strong>BERSERI</strong> ini dapat memberikan manfaat dan membantu seluruh pengguna dalam memanfaatkan sistem dengan baik dan optimal.</p>
+
+    <div class="manual-footer-bar">
+        <span>Manual Book Website BERSERI (Bersih, Sehat, Asri) – Tim IT SMK Wikrama 2026</span>
+        <span>Halaman 1</span>
+    </div>
+</section>
+
+<section class="doc-section page-break">
+    <h1 class="sec-title">Daftar Isi</h1>
+    <ul class="toc-list">
+        <li class="toc-item lvl1"><span>KATA PENGANTAR</span><span>Bagian 1</span></li>
+        <li class="toc-item lvl1"><span>Daftar Isi</span><span>Bagian 2</span></li>
+        <li class="toc-item lvl1"><span>Aplikasi BERSERI (Bersih, Sehat, Asri)</span><span>Bagian 3</span></li>
+        <li class="toc-item lvl1"><span>User / Pengguna Aplikasi</span><span>Bagian 3</span></li>
+        <li class="toc-item lvl1"><span>Alur Program (Flowchart)</span><span>Bagian 3</span></li>
+        <li class="toc-item lvl1"><span>Interface Aplikasi</span><span>Bagian 4</span></li>
+        <li class="toc-item lvl2"><span>1. Halaman Depan (Landing Page)</span><span>4.1</span></li>
+        <li class="toc-item lvl2"><span>2. Register User</span><span>4.2</span></li>
+        <li class="toc-item lvl2"><span>3. Login User</span><span>4.3</span></li>
+        <li class="toc-item lvl2"><span>4. Logout Sistem</span><span>4.4</span></li>
+        <li class="toc-item lvl2"><span>5. User Guru / Pembina</span><span>4.5</span></li>
+        <li class="toc-item lvl3"><span>a. Penugasan Siswa &amp; Rombel (+ Modal Tugaskan, Tambah &amp; Edit Siswa)</span><span>4.5.a</span></li>
+        <li class="toc-item lvl3"><span>b. Penugasan Piket Toilet (+ Modal Import &amp; Tambah Manual)</span><span>4.5.b</span></li>
+        <li class="toc-item lvl3"><span>c. Absensi Siswa Kokurikuler</span><span>4.5.c</span></li>
+        <li class="toc-item lvl3"><span>d. Profil, Arsip Harian &amp; Edit Profil</span><span>4.5.d</span></li>
+        <li class="toc-item lvl2"><span>6. User Siswa (Students)</span><span>4.6</span></li>
+        <li class="toc-item lvl3"><span>a. Beranda Siswa &amp; Pengingat Piket Toilet</span><span>4.6.a</span></li>
+        <li class="toc-item lvl3"><span>b. Panel Tugas Hari Ini</span><span>4.6.b</span></li>
+        <li class="toc-item lvl3"><span>c. Petugas Kebersihan: Denah Lantai &amp; Tempat Sampah</span><span>4.6.c</span></li>
+        <li class="toc-item lvl3"><span>d. Petugas Kebersihan: Pencatatan Piket Toilet Jam 12</span><span>4.6.d</span></li>
+        <li class="toc-item lvl3"><span>e. Petugas Kebersihan: Pemilahan Sampah</span><span>4.6.e</span></li>
+        <li class="toc-item lvl3"><span>f. Petugas Kebersihan: Catatan Kegiatan</span><span>4.6.f</span></li>
+        <li class="toc-item lvl3"><span>g. Petugas Kebersihan: Pengumpulan Limbah (+ Modal Edit)</span><span>4.6.g</span></li>
+        <li class="toc-item lvl3"><span>h. Petugas Kantin: Pencatatan Penjualan (+ Modal Edit Stok)</span><span>4.6.h</span></li>
+        <li class="toc-item lvl3"><span>i. Contoh Hasil Export Excel (.csv)</span><span>4.6.i</span></li>
+        <li class="toc-item lvl1"><span>Spesifikasi Berkas Impor &amp; ERD Database</span><span>Bagian 5</span></li>
+    </ul>
+
+    <div class="manual-footer-bar">
+        <span>Manual Book Website BERSERI (Bersih, Sehat, Asri) – Tim IT SMK Wikrama 2026</span>
+        <span>Halaman 2</span>
+    </div>
+</section>
+
+<section class="doc-section page-break">
+    <h2 class="chapter-title">Aplikasi BERSERI (Bersih, Sehat, Asri)</h2>
+    <p><strong>BERSERI (Bersih, Sehat, Asri)</strong> adalah aplikasi yang digunakan untuk membantu proses pengelolaan kegiatan kokurikuler harian siswa secara terstruktur di lingkungan SMK Wikrama Bogor. Aplikasi ini memudahkan guru dalam menjadwalkan petugas kebersihan, piket toilet, dan petugas kantin, sekaligus memudahkan siswa mencatat laporan kerja harian secara transparan dan real-time.</p>
+    <p>Dengan adanya <strong>BERSERI</strong>, rotasi tugas harian terjaga ketat berdasarkan jadwal guru (nonaktif otomatis di luar hari bertugas dan pada hari Sabtu/Minggu), pencatatan penjualan kantin tersimpan perorangan dengan perhitungan otomatis (<em>Stok Awal &minus; Sisa = Terjual</em>), dan seluruh laporan operasional dapat diekspor ke format Excel/CSV.</p>
+
+    <h2 class="chapter-title">User / Pengguna Aplikasi</h2>
+    <p>Aplikasi <strong>BERSERI</strong> memiliki tingkatan hak akses pengguna antara lain:</p>
+    <ol>
+        <li><strong>User Guru / Pembina (<code>teacher</code>)</strong>: Mengatur penugasan semester rombel, piket toilet, absensi siswa, dan arsip laporan seluruh rombel.</li>
+        <li><strong>User Siswa (<code>student</code>)</strong>:
+            <ul>
+                <li><em>Petugas Kebersihan</em> (aktif di hari jadwalnya): Denah Lantai, Piket Toilet Jam 12, Pemilahan Sampah, Catatan Kegiatan, Pengumpulan Limbah Rabu.</li>
+                <li><em>Petugas Kantin</em> (aktif di hari jadwalnya): Pencatatan Penjualan Kantin (Arsip Pribadi).</li>
+                <li><em>Siswa Biasa / Hari Libur</em>: Melihat Beranda, Dampak Kegiatan, serta Pengingat Piket Toilet (untuk kelas X, XI, XII).</li>
+            </ul>
+        </li>
+    </ol>
+
+    <h2 class="chapter-title">Alur Program (Flowchart)</h2>
+    <p>Alur program pada aplikasi <strong>BERSERI</strong> digambarkan pada diagram alir berikut:</p>
+    <div class="flowchart-box">
+        <svg viewBox="0 0 760 320" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:'Segoe UI',Arial,sans-serif;">
+            <defs>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+                    <path d="M0,0 L8,3 L0,6 Z" fill="#537E72"/>
+                </marker>
+            </defs>
+            <rect x="20" y="130" width="110" height="44" rx="22" fill="#122B1D"/>
+            <text x="75" y="156" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">Mulai / Login</text>
+
+            <polygon points="225,108 295,152 225,196 155,152" fill="#e2e8f0" stroke="#537E72" stroke-width="2"/>
+            <text x="225" y="150" fill="#122B1D" font-size="11" font-weight="700" text-anchor="middle">Cek Role</text>
+            <text x="225" y="164" fill="#122B1D" font-size="10" text-anchor="middle">&amp; Jadwal</text>
+
+            <rect x="345" y="20" width="180" height="46" rx="8" fill="#537E72"/>
+            <text x="435" y="40" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Guru / Pembina</text>
+            <text x="435" y="55" fill="#eef5ef" font-size="9.5" text-anchor="middle">Penugasan, Toilet, Absensi</text>
+
+            <rect x="345" y="95" width="180" height="46" rx="8" fill="#375E4E"/>
+            <text x="435" y="115" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Petugas Kebersihan</text>
+            <text x="435" y="130" fill="#eef5ef" font-size="9.5" text-anchor="middle">Denah, Toilet, Sampah, Limbah</text>
+
+            <rect x="345" y="170" width="180" height="46" rx="8" fill="#537E72"/>
+            <text x="435" y="190" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Petugas Kantin</text>
+            <text x="435" y="205" fill="#eef5ef" font-size="9.5" text-anchor="middle">Pilih Kantin, Stok Awal - Sisa</text>
+
+            <rect x="345" y="245" width="180" height="46" rx="8" fill="#90B7BF"/>
+            <text x="435" y="265" fill="#122B1D" font-size="11" font-weight="700" text-anchor="middle">Non-Tugas / Akhir Pekan</text>
+            <text x="435" y="280" fill="#122B1D" font-size="9.5" text-anchor="middle">Beranda &amp; Pengingat Toilet</text>
+
+            <rect x="580" y="95" width="155" height="46" rx="8" fill="#9CC97F" stroke="#537E72" stroke-width="1.5"/>
+            <text x="657" y="115" fill="#122B1D" font-size="11" font-weight="800" text-anchor="middle">Arsip &amp; Export Excel</text>
+            <text x="657" y="130" fill="#122B1D" font-size="9.5" text-anchor="middle">7 Modul Laporan CSV</text>
+
+            <rect x="580" y="245" width="155" height="46" rx="22" fill="#122B1D"/>
+            <text x="657" y="272" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">Selesai / Logout</text>
+
+            <line x1="130" y1="152" x2="152" y2="152" stroke="#537E72" stroke-width="2" marker-end="url(#arrow)"/>
+            <polyline points="225,108 225,43 342,43" fill="none" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <polyline points="270,136 308,118 342,118" fill="none" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <polyline points="270,168 308,193 342,193" fill="none" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <polyline points="225,196 225,268 342,268" fill="none" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <polyline points="525,43 552,43 552,118 577,118" fill="none" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <line x1="525" y1="118" x2="577" y2="118" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <polyline points="525,193 552,193 552,118 577,118" fill="none" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <line x1="657" y1="141" x2="657" y2="242" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <line x1="525" y1="268" x2="577" y2="268" stroke="#537E72" stroke-width="1.8" marker-end="url(#arrow)"/>
+        </svg>
+    </div>
+
+    <div class="manual-footer-bar">
+        <span>Manual Book Website BERSERI (Bersih, Sehat, Asri) – Tim IT SMK Wikrama 2026</span>
+        <span>Halaman 3</span>
+    </div>
+</section>
+
+<section class="doc-section page-break">
+    <h2 class="chapter-title">Interface Aplikasi</h2>
+
+    <div class="step-block">
+        <h3 class="sub-title">1. Halaman Depan (Landing Page)</h3>
+        <p>Halaman utama publik <strong>BERSERI</strong> menampilkan informasi program, daftar rombel yang sedang bertugas, dan tombol navigasi masuk atau daftar:</p>
+        <ul>
+            <li>Buka browser lalu akses URL aplikasi <strong>BERSERI</strong>.</li>
+            <li>Klik tombol <strong>Masuk (1)</strong> pada navbar atau <strong>Masuk ke akun (2)</strong> untuk login, klik <strong>Daftar sebagai siswa (3)</strong> untuk membuat akun siswa baru, dan pantau daftar <strong>Rombel bertugas hari ini (4)</strong> pada kartu sebelah kanan.</li>
+        </ul>
+        <figure class="screenshot-fig"><img src="images/01_landing_page.png" alt="Gambar 1. Halaman Depan (Landing Page) BERSERI" style="max-height: 320px;" /><figcaption>Gambar 1. Halaman Depan (Landing Page) BERSERI</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h3 class="sub-title">2. Register User</h3>
+        <p>Register User digunakan oleh siswa untuk membuat akun baru agar dapat masuk ke dalam sistem:</p>
+        <ul>
+            <li>Masukkan <strong>Nama lengkap (1)</strong>, <strong>NIS (2)</strong>, pilih <strong>Rombel (3)</strong>, masukkan <strong>Email (4)</strong>, isi <strong>Kata sandi (5)</strong> dan <strong>Ulangi kata sandi (6)</strong>, lalu klik tombol <strong>Daftar (7)</strong>.</li>
+        </ul>
+        <figure class="screenshot-fig"><img src="images/02_register_page.png" alt="Gambar 2. Halaman Register Akun Siswa" style="max-height: 330px;" /><figcaption>Gambar 2. Halaman Register Akun Siswa</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h3 class="sub-title">3. Login User</h3>
+        <p>Login User digunakan oleh guru maupun siswa untuk masuk sesuai hak akses akun masing-masing:</p>
+        <ul>
+            <li>Masukkan <strong>Email (1)</strong> dan <strong>Kata sandi (2)</strong> yang terdaftar, kemudian klik tombol <strong>Masuk (3)</strong>.</li>
+        </ul>
+        <figure class="screenshot-fig"><img src="images/03_login_page.png" alt="Gambar 3. Halaman Login Pengguna" style="max-height: 320px;" /><figcaption>Gambar 3. Halaman Login Pengguna</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h3 class="sub-title">4. Logout Sistem</h3>
+        <p>Untuk membuka profil pribadi atau keluar dari website <strong>BERSERI</strong>, gunakan menu akun di pojok kanan atas:</p>
+        <ul>
+            <li>Klik foto/ikon <strong>Profil (1)</strong> untuk mengakses Arsip Harian &amp; Edit Profil, atau klik tombol <strong>Keluar (2)</strong> untuk mengakhiri sesi akun secara aman.</li>
+        </ul>
+        <figure class="screenshot-fig"><img src="images/04_logout_navbar.png" alt="Gambar 4. Menu Akun & Tombol Logout di Navbar" style="max-height: 260px;" /><figcaption>Gambar 4. Menu Akun & Tombol Logout di Navbar</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h3 class="sub-title">5. User Guru / Pembina</h3>
+        <p>Halaman User Guru digunakan oleh pembina kokurikuler untuk mengelola jadwal penugasan siswa, piket toilet, serta absensi petugas.</p>
+
+        <h4 class="sub-sub-title">a. Penugasan Siswa &amp; Rombel</h4>
+        <p>Pilih <strong>Semester (1)</strong> aktif atau klik <strong>+ Tugaskan Rombel Baru (2)</strong>. Pada tiap kartu rombel tersedia tombol <strong>+ Siswa (3)</strong>, <strong>Ekspor Excel (4)</strong>, <strong>Unggah Kebersihan (5)</strong>, <strong>Unggah Petugas Kantin (6)</strong>, <strong>Edit Siswa (7)</strong> di dalam detail siswa, serta form <strong>Buat Jadwal (8)</strong> di bagian bawah.</p>
+        <figure class="screenshot-fig"><img src="images/05_guru_penugasan.png" alt="Gambar 5. Halaman Penugasan Siswa & Rombel (Guru)" style="max-height: 450px;" /><figcaption>Gambar 5. Halaman Penugasan Siswa & Rombel (Guru)</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">Modal: Tugaskan Rombel Baru</h4>
+        <p>Setelah klik tombol <strong>+ Tugaskan Rombel Baru</strong>, jendela modal muncul. Pilih <strong>Rombel Kelas 10 (1)</strong>, tentukan <strong>Tanggal Mulai Bertugas (2)</strong> (non-weekend), pilih <strong>Model Penjadwalan (3)</strong>, lalu klik <strong>Tugaskan Rombel Ini (4)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/06_modal_tugaskan_rombel.png" alt="Gambar 6. Modal Tugaskan Rombel Baru" style="max-height: 350px;" /><figcaption>Gambar 6. Modal Tugaskan Rombel Baru</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">Modal: Tambah Data Siswa Manual (+ Siswa)</h4>
+        <p>Klik tombol <strong>+ Siswa</strong> pada kartu rombel, isi <strong>Nama Lengkap (1)</strong>, <strong>NIS (2)</strong>, <strong>Rayon (3)</strong>, <strong>Email (4)</strong>, pilih <strong>Tugas Semester Ini (5)</strong>, lalu klik <strong>Simpan Siswa (6)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/07_modal_tambah_siswa.png" alt="Gambar 7. Modal Tambah Data Siswa Manual" style="max-height: 360px;" /><figcaption>Gambar 7. Modal Tambah Data Siswa Manual</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">Modal: Edit Data Siswa</h4>
+        <p>Klik <strong>Edit Siswa</strong> di dalam daftar detail siswa, perbarui <strong>Nama Lengkap (1)</strong>, <strong>NIS (2)</strong>, atau ubah <strong>Penugasan Semester Ini (3)</strong> (Kebersihan/Kantin), lalu klik <strong>Simpan Perubahan (4)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/08_modal_edit_siswa.png" alt="Gambar 8. Modal Edit Data Siswa & Penugasan" style="max-height: 360px;" /><figcaption>Gambar 8. Modal Edit Data Siswa & Penugasan</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">Halaman Unggah Petugas Kebersihan / Petugas Kantin (Excel / CSV)</h4>
+        <p>Setelah menekan tombol <strong>Unggah Kebersihan</strong> atau <strong>Unggah Petugas Kantin</strong>, klik <strong>Unduh template Excel (.xlsx) (1)</strong> untuk mengunduh format kolom, pilih file di <strong>Berkas Excel atau CSV (2)</strong>, lalu klik <strong>Unggah dan Pratinjau (3)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/09_guru_unggah_csv.png" alt="Gambar 9. Halaman Unggah Petugas Kebersihan / Kantin" style="max-height: 340px;" /><figcaption>Gambar 9. Halaman Unggah Petugas Kebersihan / Kantin</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">b. Penugasan Piket Toilet</h4>
+        <p>Guru dapat mengunduh <strong>Template Excel (1)</strong>, melakukan <strong>Import dari Excel / CSV (2)</strong>, menambah satuan via <strong>+ Tambah Manual (3)</strong>, menggunakan <strong>Filter Tanggal/Rombel/Pencarian (4)</strong>, dan memantau status pelaksanaan pada <strong>Tabel Penugasan Toilet (5)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/10_guru_piket_toilet.png" alt="Gambar 10. Halaman Penugasan Piket Toilet Siswa" style="max-height: 370px;" /><figcaption>Gambar 10. Halaman Penugasan Piket Toilet Siswa</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">Modal: Import Penugasan Piket Toilet</h4>
+        <p>Klik tombol <strong>Import dari Excel / CSV</strong>, pilih file berkas pada kolom <strong>Berkas Excel / CSV (1)</strong>, lalu klik tombol <strong>Unggah dan Simpan (2)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/11_modal_import_toilet.png" alt="Gambar 11. Modal Import Penugasan Piket Toilet" style="max-height: 340px;" /><figcaption>Gambar 11. Modal Import Penugasan Piket Toilet</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">Modal: Tambah Penugasan Piket Toilet Manual</h4>
+        <p>Klik <strong>+ Tambah Manual</strong>, isi <strong>Tanggal (1)</strong>, <strong>NIS Siswa (2)</strong>, <strong>Nama Siswa (3)</strong>, lokasi <strong>Toilet Mana (4)</strong>, serta rincian <strong>Tugas (5)</strong>, kemudian klik tombol <strong>Simpan Penugasan (6)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/12_modal_manual_toilet.png" alt="Gambar 12. Modal Tambah Penugasan Piket Toilet Manual" style="max-height: 370px;" /><figcaption>Gambar 12. Modal Tambah Penugasan Piket Toilet Manual</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">c. Absensi Siswa Kokurikuler</h4>
+        <p>Pilih rombel dan tanggal pada <strong>Filter Rombel / Tanggal (1)</strong> lalu klik <strong>Tampilkan Rombel (5)</strong>. Gunakan <strong>Export Excel (2)</strong> untuk mengunduh rekap absensi, tombol pintas <strong>✓ Set Semua Hadir (3)</strong>, atau ubah <strong>Status Kehadiran (4)</strong> per siswa (<em>Hadir, Izin, Sakit, Alpa</em>) sebelum menekan <em>Simpan Absensi Rombel</em>.</p>
+        <figure class="screenshot-fig"><img src="images/13_guru_absensi.png" alt="Gambar 13. Halaman Absensi Siswa Kokurikuler" style="max-height: 430px;" /><figcaption>Gambar 13. Halaman Absensi Siswa Kokurikuler</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">d. Profil, Arsip Harian &amp; Edit Profil</h4>
+        <p>Klik <strong>Edit Profil (1)</strong> untuk mengubah biodata atau password. Pada panel Arsip Harian, pilih jenis data dan rentang pada <strong>Filter Arsip (2)</strong>, klik <strong>Export Excel (3)</strong> untuk mengunduh spreadsheet, dan pantau hasil data pada <strong>Tabel Arsip (4)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/14_profil_dan_arsip.png" alt="Gambar 14. Halaman Profil & Arsip Pencatatan" style="max-height: 410px;" /><figcaption>Gambar 14. Halaman Profil & Arsip Pencatatan</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">Halaman Edit Profil &amp; Ganti Kata Sandi</h4>
+        <p>Unggah foto melalui <strong>Foto profil (1)</strong>, ubah <strong>Nama (2)</strong> atau <strong>Email (3)</strong>, masukkan <strong>Kata Sandi Saat Ini (4)</strong> dan <strong>Kata Sandi Baru (5)</strong> (bila ingin mengganti), lalu klik <strong>Simpan Perubahan (6)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/15_edit_profil.png" alt="Gambar 15. Halaman Edit Profil & Ganti Kata Sandi" style="max-height: 400px;" /><figcaption>Gambar 15. Halaman Edit Profil & Ganti Kata Sandi</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h3 class="sub-title">6. User Siswa (Students)</h3>
+        <h4 class="sub-sub-title">a. Beranda Siswa &amp; Pengingat Piket Toilet</h4>
+        <p>Saat siswa login, apabila memiliki tugas piket toilet akan muncul <strong>Banner Pengingat Tugas Kokurikuler (1)</strong>, diikuti <strong>Banner Utama BERSERI (2)</strong>, dan daftar <strong>Tugas Saya (3)</strong>. Siswa yang tidak dijadwalkan bertugas hari ini tidak akan melihat navbar petugas.</p>
+        <figure class="screenshot-fig"><img src="images/16_siswa_beranda_pengingat.png" alt="Gambar 16. Beranda Siswa & Banner Pengingat Piket Toilet" style="max-height: 400px;" /><figcaption>Gambar 16. Beranda Siswa & Banner Pengingat Piket Toilet</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">b. Panel Tugas Hari Ini (Petugas Aktif)</h4>
+        <p>Siswa yang sedang bertugas hari ini (hari kerja Senin–Jumat) akan memiliki <strong>Navbar Khusus Petugas (1)</strong> sesuai middleware tugasnya, melihat <strong>Kartu Hero Tugas Aktif (2)</strong>, dan dapat langsung membuka modul seperti <strong>Denah Lantai (3)</strong> maupun <strong>Piket Toilet (4)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/17_siswa_tugas_hari_ini.png" alt="Gambar 17. Panel Tugas Hari Ini Petugas Aktif" style="max-height: 390px;" /><figcaption>Gambar 17. Panel Tugas Hari Ini Petugas Aktif</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">c. Petugas Kebersihan: Denah Lantai &amp; Tempat Sampah</h4>
+        <p>Pilih tab <strong>Lantai Gedung (1)</strong> (<em>Lantai 1–4</em>), lalu klik <strong>Kotak Ruangan (2)</strong> untuk menandai tempat sampah sudah diantar (hijau) atau klik ulang untuk membatalkan. Halaman ini khusus untuk checklist ruangan tanpa tombol export.</p>
+        <figure class="screenshot-fig"><img src="images/18_kebersihan_denah_lantai.png" alt="Gambar 18. Denah Lantai & Pengantaran Tempat Sampah" style="max-height: 400px;" /><figcaption>Gambar 18. Denah Lantai & Pengantaran Tempat Sampah</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">d. Petugas Kebersihan: Pencatatan Piket Toilet Jam 12</h4>
+        <p>Pilih lokasi lantai pada dropdown <strong>Pilih Lokasi / Lantai Toilet (1)</strong>, unduh rekap melalui <strong>Export Excel (2)</strong>, ketik <strong>NIS Siswa (3)</strong> yang selesai piket lalu klik <strong>✓ Catat Sudah Selesai (4)</strong>, atau tandai langsung pada <strong>Tabel Daftar Pelaksanaan Piket (5)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/19_kebersihan_piket_toilet.png" alt="Gambar 19. Pencatatan Piket Toilet Jam 12" style="max-height: 420px;" /><figcaption>Gambar 19. Pencatatan Piket Toilet Jam 12</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">e. Petugas Kebersihan: Pemilahan Sampah</h4>
+        <p>Klik <strong>Export Excel (1)</strong> untuk mengunduh riwayat. Masukkan berat sampah <strong>Organik (2)</strong>, <strong>Non-organik (3)</strong>, dan <strong>Residu (4)</strong> dalam kg, lalu klik <strong>Simpan Berat Sampah Hari Ini (5)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/20_kebersihan_pemilahan_sampah.png" alt="Gambar 20. Halaman Pemilahan Sampah Rombel" style="max-height: 400px;" /><figcaption>Gambar 20. Halaman Pemilahan Sampah Rombel</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">f. Petugas Kebersihan: Catatan Kegiatan</h4>
+        <p>Unduh laporan via <strong>Export Excel (1)</strong>. Pilih <strong>Jenis Kegiatan (2)</strong>, <strong>Lokasi Lantai (3)</strong>, tulis <strong>Deskripsi Kegiatan (4)</strong>, unggah <strong>Foto Dokumentasi (5)</strong>, dan klik <strong>+ Simpan Catatan Kegiatan (6)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/21_kebersihan_catatan_kegiatan.png" alt="Gambar 21. Halaman Catatan Kegiatan Kokurikuler" style="max-height: 420px;" /><figcaption>Gambar 21. Halaman Catatan Kegiatan Kokurikuler</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">g. Petugas Kebersihan: Pengumpulan Limbah (Rabu)</h4>
+        <p>Klik <strong>Export Excel (1)</strong> untuk ekspor laporan. Masukkan minimal 3 digit NIS pada <strong>Kolom Pencarian NIS (2)</strong>, klik <strong>Cari Siswa (3)</strong>, isi <strong>Form Setoran Siswa (4)</strong>, atau klik <strong>Edit (5)</strong> pada tabel riwayat untuk mengubah data.</p>
+        <figure class="screenshot-fig"><img src="images/22_kebersihan_pengumpulan_limbah.png" alt="Gambar 22. Halaman Pengumpulan Limbah (Rabu)" style="max-height: 440px;" /><figcaption>Gambar 22. Halaman Pengumpulan Limbah (Rabu)</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">Modal: Edit Data Pengumpulan Limbah</h4>
+        <p>Setelah menekan <strong>Edit</strong> pada tabel pengumpulan limbah, perbarui jumlah <strong>Minyak Jelantah (1)</strong>, status centang <strong>Setor Cangkang Telur (2)</strong>, lalu klik <strong>Simpan Perubahan (3)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/23_modal_edit_limbah.png" alt="Gambar 23. Modal Edit Data Pengumpulan Limbah" style="max-height: 350px;" /><figcaption>Gambar 23. Modal Edit Data Pengumpulan Limbah</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">h. Petugas Kantin: Pencatatan Penjualan (Arsip Pribadi)</h4>
+        <p>Pada <strong>Navbar Petugas Kantin (1)</strong> hanya tampil menu kantin. Klik <strong>Export Excel (2)</strong> untuk mengunduh catatan pribadi. Pilih <strong>Kantin Bagian Mana (3)</strong>, isi <strong>Nama Makanan (4)</strong>, harga satuan, <strong>Stok Awal (5)</strong>, dan <strong>Sisa Stok Akhir (6)</strong> (sistem otomatis menghitung <em>Terjual = Stok Awal &minus; Sisa Stok</em>), klik <strong>+ Simpan Data Penjualan Makanan (7)</strong>, atau klik <strong>Edit (8)</strong> pada tabel arsip pribadi.</p>
+        <figure class="screenshot-fig"><img src="images/24_kantin_penjualan.png" alt="Gambar 24. Halaman Pencatatan Penjualan Kantin (Arsip Pribadi)" style="max-height: 430px;" /><figcaption>Gambar 24. Halaman Pencatatan Penjualan Kantin (Arsip Pribadi)</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h4 class="sub-sub-title">Modal: Edit Harga dan Stok Penjualan Kantin</h4>
+        <p>Setelah menekan tombol <strong>Edit</strong> pada tabel hasil penjualan kantin, ubah <strong>Harga Satuan (1)</strong>, <strong>Stok Awal (2)</strong>, dan <strong>Sisa Stok (3)</strong>, lalu klik <strong>Simpan Perubahan (4)</strong>.</p>
+        <figure class="screenshot-fig"><img src="images/25_modal_edit_kantin.png" alt="Gambar 25. Modal Edit Harga dan Stok Penjualan Kantin" style="max-height: 350px;" /><figcaption>Gambar 25. Modal Edit Harga dan Stok Penjualan Kantin</figcaption></figure>
+    </div>
+
+    <div class="step-block">
+        <h4 class="sub-sub-title">i. Contoh Hasil Export Excel (.csv)</h4>
+        <p>Seluruh tombol <strong>Export Excel</strong> pada 7 modul operasional menghasilkan file spreadsheet CSV UTF-8 BOM terstruktur yang menampilkan data riil sesuai filter halaman:</p>
+        <figure class="screenshot-fig"><img src="images/26_contoh_export_excel.png" alt="Gambar 26. Contoh Hasil Export Excel (.csv) Pencatatan Penjualan Kantin" style="max-height: 260px;" /><figcaption>Gambar 26. Contoh Hasil Export Excel (.csv) Pencatatan Penjualan Kantin</figcaption></figure>
+    </div>
+
+    <div class="step-block page-break">
+        <h2 class="chapter-title">Spesifikasi Berkas Impor &amp; Arsitektur Database (ERD)</h2>
+        <p><strong>Format CSV/Excel Penugasan Rombel (Kebersihan / Kantin):</strong></p>
+        <pre class="csv-box">nis;nama;rombel;rayon;tugas
+1251136;shofia kamilah wahyudi;PPLG X-1;Ciawi-4;kebersihan gedung siliwangi
+1250005;anisa;PPLG X-4;ciawi 1;petugas kantin utama</pre>
+
+        <p><strong>Format CSV/Excel Penugasan Piket Toilet:</strong></p>
+        <pre class="csv-box">nis;nama;rombel;rayon;toilet mana;tugas
+12511074;abdul;DKV XI-3;Ciawi-5;toilet mewah no 3;tugas a</pre>
+
+        <h3 class="sub-title">Entity Relationship Diagram (ERD) — 15 Tabel Database BERSERI</h3>
+        <figure class="screenshot-fig"><img src="images/27_erd_diagram.png" alt="Gambar 27. Entity Relationship Diagram (ERD) Database BERSERI" style="max-height: 500px;" /><figcaption>Gambar 27. Entity Relationship Diagram (ERD) Database BERSERI</figcaption></figure>
+    </div>
+
+    <div class="manual-footer-bar">
+        <span>Manual Book Website BERSERI (Bersih, Sehat, Asri) – Tim IT SMK Wikrama 2026</span>
+        <span>Halaman Akhir</span>
+    </div>
+</section>
+
+</body>
+</html>

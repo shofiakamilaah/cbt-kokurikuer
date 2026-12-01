@@ -14,6 +14,7 @@ use App\Models\Semester;
 use App\Models\SortedWaste;
 use App\Models\User;
 use App\Models\WasteDelivery;
+use App\Models\WednesdayCollection;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\FloorSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -242,13 +243,23 @@ class OfficerFeaturesTest extends TestCase
             'inorganic_weight' => 1,
             'residue_weight' => 3,
         ]);
+        SortedWaste::create([
+            'classroom_id' => $officer->classroom_id,
+            'user_id' => $officer->id,
+            'sorted_date' => today()->toDateString(),
+            'organic_weight' => 7,
+            'inorganic_weight' => 4,
+            'residue_weight' => 2,
+        ]);
 
         $response = $this->actingAs($officer)->get(route('duty.sorted-wastes.index'));
 
         $response->assertOk();
         $response->assertSee('Riwayat Pemilahan')
             ->assertSee('20/11/2026')
-            ->assertSee('4,00 kg');
+            ->assertSee('4,00 kg')
+            ->assertSee(today()->format('d/m/Y'))
+            ->assertSee('7,00 kg');
     }
 
     public function test_cleaning_officer_can_record_a_student_collection(): void
@@ -311,6 +322,130 @@ class OfficerFeaturesTest extends TestCase
             'contributor_id' => $contributor->id,
             'waste_type' => 'cooking_oil',
         ]);
+    }
+
+    public function test_cleaning_officer_can_edit_their_own_collection_entry(): void
+    {
+        [, $officer] = $this->createOfficerWithAssignment('cleaning');
+        $contributor = User::create([
+            'name' => 'Penyetor',
+            'email' => 'collection.edit@example.test',
+            'password' => 'password123',
+            'role' => 'student',
+            'nis' => '12501002',
+            'classroom_id' => $officer->classroom_id,
+        ]);
+        WednesdayCollection::create([
+            'contributor_id' => $contributor->id,
+            'user_id' => $officer->id,
+            'collection_date' => today()->toDateString(),
+            'waste_type' => 'cooking_oil',
+            'amount' => 1.5,
+        ]);
+
+        $this->actingAs($officer)
+            ->put(route('duty.collections.update', $contributor), [
+                'cooking_oil_amount' => 2.25,
+                'eggshell_submitted' => '1',
+            ])
+            ->assertRedirect(route('duty.collections.index'))
+            ->assertSessionHas('success', 'Data pengumpulan berhasil diperbarui.');
+
+        $this->assertDatabaseHas('wednesday_collections', [
+            'contributor_id' => $contributor->id,
+            'user_id' => $officer->id,
+            'waste_type' => 'cooking_oil',
+            'amount' => '2.25',
+        ]);
+        $this->assertDatabaseHas('wednesday_collections', [
+            'contributor_id' => $contributor->id,
+            'user_id' => $officer->id,
+            'waste_type' => 'eggshell',
+            'amount' => null,
+        ]);
+        $this->assertDatabaseCount('wednesday_collections', 2);
+
+        $this->actingAs($officer)
+            ->get(route('duty.collections.index'))
+            ->assertOk()
+            ->assertSee(route('duty.collections.update', $contributor), false)
+            ->assertSee('Edit Data Pengumpulan');
+    }
+
+    public function test_cleaning_officer_can_delete_only_their_own_collection_entries(): void
+    {
+        [$teacher, $officer] = $this->createOfficerWithAssignment('cleaning');
+        $otherOfficer = User::create([
+            'name' => 'Petugas Lain',
+            'email' => 'other.collection.officer@example.test',
+            'password' => 'password123',
+            'role' => 'student',
+            'nis' => '12501003',
+            'classroom_id' => $officer->classroom_id,
+        ]);
+        DutyAssignment::create([
+            'user_id' => $otherOfficer->id,
+            'assignment_date' => today()->toDateString(),
+            'task_type' => 'cleaning',
+            'floor_id' => Floor::first()->id,
+            'created_by' => $teacher->id,
+        ]);
+        $contributor = User::create([
+            'name' => 'Penyetor',
+            'email' => 'collection.delete@example.test',
+            'password' => 'password123',
+            'role' => 'student',
+            'nis' => '12501004',
+            'classroom_id' => $officer->classroom_id,
+        ]);
+        $officerEntry = WednesdayCollection::create([
+            'contributor_id' => $contributor->id,
+            'user_id' => $officer->id,
+            'collection_date' => today()->toDateString(),
+            'waste_type' => 'eggshell',
+        ]);
+        $otherEntry = WednesdayCollection::create([
+            'contributor_id' => $contributor->id,
+            'user_id' => $otherOfficer->id,
+            'collection_date' => today()->toDateString(),
+            'waste_type' => 'cooking_oil',
+            'amount' => 1.5,
+        ]);
+        $unauthorizedContributor = User::create([
+            'name' => 'Penyetor Lain',
+            'email' => 'collection.unauthorized@example.test',
+            'password' => 'password123',
+            'role' => 'student',
+            'nis' => '12501005',
+            'classroom_id' => $officer->classroom_id,
+        ]);
+        $unauthorizedEntry = WednesdayCollection::create([
+            'contributor_id' => $unauthorizedContributor->id,
+            'user_id' => $officer->id,
+            'collection_date' => today()->toDateString(),
+            'waste_type' => 'eggshell',
+        ]);
+
+        $this->assertTrue($otherOfficer->isCleaningOfficer());
+
+        $this->actingAs($otherOfficer)
+            ->put(route('duty.collections.update', $unauthorizedContributor), [
+                'cooking_oil_amount' => 2,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($otherOfficer)
+            ->delete(route('duty.collections.destroy', $unauthorizedContributor))
+            ->assertForbidden();
+
+        $this->actingAs($officer)
+            ->delete(route('duty.collections.destroy', $contributor))
+            ->assertRedirect(route('duty.collections.index'))
+            ->assertSessionHas('success', 'Data pengumpulan berhasil dihapus.');
+
+        $this->assertDatabaseMissing('wednesday_collections', ['id' => $officerEntry->id]);
+        $this->assertDatabaseHas('wednesday_collections', ['id' => $otherEntry->id]);
+        $this->assertDatabaseHas('wednesday_collections', ['id' => $unauthorizedEntry->id]);
     }
 
     public function test_cleaning_officer_cannot_save_collection_without_any_waste(): void

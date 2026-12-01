@@ -19,9 +19,6 @@
             </select>
         </form>
 
-        <div class="flex items-center gap-2">
-            @include('partials.archive-actions', ['type' => 'assignments'])
-        </div>
     </div>
 
     <section class="mt-6">
@@ -63,6 +60,12 @@
                                 <span>+ Siswa</span>
                             </button>
                             @if($currentSemester)
+                                <a href="{{ route('admin.assignments.export-students', [
+                                    'classroom_id' => $classroom->id,
+                                    'semester_id' => $currentSemester->id,
+                                ]) }}" class="rounded-lg border border-primary px-3 py-2 text-sm font-semibold text-primary">
+                                    Ekspor Excel
+                                </a>
                                 <a href="{{ route('admin.assignments.import.create', [
                                     'classroom_id' => $classroom->id,
                                     'semester_id' => $currentSemester->id,
@@ -111,12 +114,25 @@
                                             <td class="px-3 py-2">{{ $student->nis ?? '-' }}</td>
                                             <td class="px-3 py-2">{{ $assignment?->type_label ?? 'Belum ditentukan' }}</td>
                                             <td class="px-3 py-2">
-                                                <form action="{{ route('admin.students.destroy', $student) }}" method="POST"
-                                                      onsubmit="return confirm('Hapus data siswa \'{{ $student->name }}\' secara permanen dari sistem?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Hapus Siswa</button>
-                                                </form>
+                                                <div class="flex items-center gap-3">
+                                                    <button type="button"
+                                                            onclick="openStudentEditModal(this)"
+                                                            data-update-url="{{ route('admin.students.update', $student) }}"
+                                                            data-name="{{ $student->name }}"
+                                                            data-nis="{{ $student->nis }}"
+                                                            data-rayon="{{ $student->rayon }}"
+                                                            data-email="{{ $student->email }}"
+                                                            data-assignment-type="{{ $assignment?->assignment_type }}"
+                                                            class="text-xs font-semibold text-primary hover:underline">
+                                                        Edit Siswa
+                                                    </button>
+                                                    <form action="{{ route('admin.students.destroy', $student) }}" method="POST"
+                                                          onsubmit="return confirm('Hapus data siswa \'{{ $student->name }}\' secara permanen dari sistem?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Hapus Siswa</button>
+                                                    </form>
+                                                </div>
                                             </td>
                                         </tr>
                                     @empty
@@ -284,6 +300,73 @@
         </div>
     </div>
 
+    <div id="student-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm transition-all" aria-modal="true" role="dialog">
+        <div class="relative w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Edit Data Siswa</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">Rombel: <span id="edit-modal-classroom-name" class="font-bold text-primary"></span></p>
+                </div>
+                <button type="button" onclick="closeStudentEditModal()" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup modal">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="student-edit-form" method="POST" class="mt-4 space-y-3.5">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label for="edit_student_name" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">Nama Lengkap Siswa *</label>
+                    <input id="edit_student_name" name="name" type="text" required maxlength="255"
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit_student_nis" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">NIS Siswa *</label>
+                        <input id="edit_student_nis" name="nis" type="text" maxlength="20" required
+                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label for="edit_student_rayon" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">Rayon</label>
+                        <input id="edit_student_rayon" name="rayon" type="text" maxlength="50"
+                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="edit_student_email" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">Email</label>
+                    <input id="edit_student_email" name="email" type="email" maxlength="255"
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+
+                @if($currentSemester)
+                    <input type="hidden" name="semester_id" value="{{ $currentSemester->id }}">
+                    <div>
+                        <label for="edit_student_assignment" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">Penugasan Semester Ini</label>
+                        <select id="edit_student_assignment" name="assignment_type" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="">Belum ditentukan</option>
+                            <option value="cleaning">Kebersihan</option>
+                            <option value="canteen">Kantin</option>
+                        </select>
+                    </div>
+                @endif
+
+                <div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                    <button type="button" onclick="closeStudentEditModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white shadow transition hover:bg-forest">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     {{-- MODAL TUGASKAN ROMBEL BARU --}}
     <div id="classroom-schedule-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-4 flex items-center justify-center">
         <div class="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl transition">
@@ -382,6 +465,31 @@
             modal.classList.add('hidden');
         }
 
+        function openStudentEditModal(button) {
+            const form = document.getElementById('student-edit-form');
+            form.action = button.dataset.updateUrl;
+            document.getElementById('edit-modal-classroom-name').textContent = button.closest('article').querySelector('h3').textContent;
+            document.getElementById('edit_student_name').value = button.dataset.name;
+            document.getElementById('edit_student_nis').value = button.dataset.nis;
+            document.getElementById('edit_student_rayon').value = button.dataset.rayon;
+            document.getElementById('edit_student_email').value = button.dataset.email;
+            const assignmentSelect = document.getElementById('edit_student_assignment');
+            if (assignmentSelect) {
+                assignmentSelect.value = button.dataset.assignmentType || '';
+            }
+
+            const modal = document.getElementById('student-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('edit_student_name').focus();
+        }
+
+        function closeStudentEditModal() {
+            const modal = document.getElementById('student-edit-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
         // Tutup jika klik backdrop di luar modal
         document.getElementById('student-modal')?.addEventListener('click', function(e) {
             if (e.target === this) {
@@ -389,10 +497,17 @@
             }
         });
 
+        document.getElementById('student-edit-modal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeStudentEditModal();
+            }
+        });
+
         // Tutup jika tombol ESC ditekan
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closeStudentModal();
+                closeStudentEditModal();
             }
         });
     </script>

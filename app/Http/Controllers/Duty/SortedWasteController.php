@@ -18,7 +18,7 @@ class SortedWasteController extends Controller
                 ->whereDate('sorted_date', today())
                 ->first(),
             'history' => SortedWaste::where('classroom_id', $request->user()->classroom_id)
-                ->whereDate('sorted_date', '<', today())
+                ->whereDate('sorted_date', '<=', today())
                 ->orderByDesc('sorted_date')
                 ->get(),
         ]);

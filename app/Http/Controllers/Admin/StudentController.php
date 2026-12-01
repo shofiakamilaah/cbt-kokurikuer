@@ -3,21 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
 use App\Models\Assignment;
-use App\Models\Attendance;
-use App\Models\CanteenSale;
-use App\Models\Classroom;
 use App\Models\DutyAssignment;
-use App\Models\SortedWaste;
+use App\Models\DutySchedule;
+use App\Models\Semester;
 use App\Models\User;
-use App\Models\WasteDelivery;
-use App\Models\WednesdayCollection;
+use App\Services\DeleteStudent;
+use App\Services\DutyAssignmentSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
@@ -69,14 +65,82 @@ class StudentController extends Controller
                     ]
                 );
 
-                \App\Services\DutyAssignmentSyncService::syncForStudent($student);
+                DutyAssignmentSyncService::syncForStudent($student);
             }
         });
 
         return back()->with('success', "Data siswa {$validated['name']} (NIS: {$validated['nis']}) berhasil ditambahkan.");
     }
 
-    public function destroy(User $student): RedirectResponse
+    public function update(Request $request, User $student): RedirectResponse
+    {
+        if (! $student->isStudent()) {
+            return back()->with('error', 'Hanya data siswa yang dapat diperbarui.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nis' => ['required', 'string', 'max:20', Rule::unique('users', 'nis')->ignore($student->id)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($student->id)],
+            'rayon' => ['nullable', 'string', 'max:50'],
+            'semester_id' => ['nullable', 'integer', 'exists:semesters,id'],
+            'assignment_type' => ['nullable', 'string', Rule::in(['cleaning', 'canteen'])],
+        ]);
+
+        $email = ! empty($validated['email'])
+            ? $validated['email']
+            : strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $validated['nis'])).'@smkwikrama.sch.id';
+
+        DB::transaction(function () use ($validated, $email, $request, $student): void {
+            $student->update([
+                'name' => $validated['name'],
+                'nis' => $validated['nis'],
+                'email' => $email,
+                'rayon' => $validated['rayon'] ?? null,
+            ]);
+
+            $semesterId = $validated['semester_id'] ?? Semester::current()?->id;
+            if (! $semesterId) {
+                return;
+            }
+
+            $assignmentType = $validated['assignment_type'] ?? null;
+            if ($assignmentType) {
+                Assignment::updateOrCreate(
+                    [
+                        'student_id' => $student->id,
+                        'semester_id' => $semesterId,
+                    ],
+                    [
+                        'assignment_type' => $assignmentType,
+                        'created_by' => $request->user()->id,
+                    ]
+                );
+            } else {
+                Assignment::where('student_id', $student->id)
+                    ->where('semester_id', $semesterId)
+                    ->delete();
+            }
+
+            $scheduleDates = DutySchedule::where('classroom_id', $student->classroom_id)
+                ->where('semester_id', $semesterId)
+                ->pluck('duty_date')
+                ->map(fn ($date) => $date->toDateString());
+
+            if ($scheduleDates->isNotEmpty()) {
+                DutyAssignment::where('user_id', $student->id)
+                    ->whereIn('assignment_date', $scheduleDates)
+                    ->whereIn('task_type', ['cleaning', 'toilet_officer', 'canteen'])
+                    ->delete();
+            }
+
+            DutyAssignmentSyncService::syncForStudent($student);
+        });
+
+        return back()->with('success', "Data siswa {$validated['name']} berhasil diperbarui.");
+    }
+
+    public function destroy(User $student, DeleteStudent $deleteStudent): RedirectResponse
     {
         // Pastikan hanya akun siswa yang dapat dihapus, bukan akun guru
         if (! $student->isStudent()) {
@@ -89,31 +153,7 @@ class StudentController extends Controller
 
         $name = $student->name;
         $nis = $student->nis ? " ({$student->nis})" : '';
-        $teacherId = auth()->id();
-
-        DB::transaction(function () use ($student, $teacherId): void {
-            // 1. Hapus file foto profil jika ada
-            if ($student->profile_photo_path && Storage::disk('public')->exists($student->profile_photo_path)) {
-                Storage::disk('public')->delete($student->profile_photo_path);
-            }
-
-            // 2. Alihkan foreign key pencatat/pembuat ke guru yang sedang login
-            Attendance::where('recorded_by', $student->id)->update(['recorded_by' => $teacherId]);
-            DutyAssignment::where('created_by', $student->id)->update(['created_by' => $teacherId]);
-            Assignment::where('created_by', $student->id)->update(['created_by' => $teacherId]);
-
-            // 3. Hapus seluruh data riwayat yang dimiliki siswa ini
-            DutyAssignment::where('user_id', $student->id)->delete();
-            Assignment::where('student_id', $student->id)->delete();
-            WednesdayCollection::where('contributor_id', $student->id)->orWhere('user_id', $student->id)->delete();
-            WasteDelivery::where('user_id', $student->id)->delete();
-            ActivityLog::where('user_id', $student->id)->delete();
-            SortedWaste::where('user_id', $student->id)->delete();
-            CanteenSale::where('user_id', $student->id)->delete();
-
-            // 4. Hapus user siswa
-            $student->delete();
-        });
+        $deleteStudent->handle($student, (int) auth()->id());
 
         return back()->with('success', "Data siswa {$name}{$nis} berhasil dihapus.");
     }

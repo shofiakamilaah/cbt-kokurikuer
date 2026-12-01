@@ -140,7 +140,17 @@
                                 Rp {{ number_format($sale->total, 0, ',', '.') }}
                             </td>
                             <td class="px-4 py-3 text-center">
+                                <button type="button"
+                                        onclick="openSaleEditModal(this)"
+                                        data-update-url="{{ route('duty.sales.update', $sale) }}"
+                                        data-price="{{ $sale->price }}"
+                                        data-initial-stock="{{ $sale->initial_stock }}"
+                                        data-remaining-stock="{{ $sale->remaining_stock }}"
+                                        class="rounded-lg px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/5 hover:text-primary transition">
+                                    Edit
+                                </button>
                                 <form action="{{ route('duty.sales.destroy', $sale) }}" method="POST"
+                                      class="inline-block"
                                       onsubmit="return confirm('Apakah kamu yakin ingin menghapus data penjualan makanan ini?')">
                                     @csrf
                                     @method('DELETE')
@@ -181,4 +191,79 @@
             </table>
         </div>
     </section>
+
+    <div id="sale-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" aria-modal="true" role="dialog">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-bold text-slate-900">Edit Harga dan Stok</h2>
+                <button type="button" onclick="closeSaleEditModal()" class="text-slate-400 hover:text-slate-700" aria-label="Tutup">&times;</button>
+            </div>
+            <form id="sale-edit-form" method="POST" class="mt-4 space-y-4">
+                @csrf
+                @method('PUT')
+                <input id="edit_sale_id" name="sale_id" type="hidden">
+                <input name="editing_sale" type="hidden" value="1">
+                <div>
+                    <label for="edit_sale_price" class="mb-1 block text-sm font-semibold text-slate-700">Harga Satuan (Rp)</label>
+                    <input id="edit_sale_price" name="price" type="number" min="0" max="10000000" required
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    @error('price') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="edit_sale_initial_stock" class="mb-1 block text-sm font-semibold text-slate-700">Stok Awal</label>
+                    <input id="edit_sale_initial_stock" name="initial_stock" type="number" min="1" max="99999" required
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    @error('initial_stock') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="edit_sale_remaining_stock" class="mb-1 block text-sm font-semibold text-slate-700">Sisa Stok</label>
+                    <input id="edit_sale_remaining_stock" name="remaining_stock" type="number" min="0" max="99999" required
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    @error('remaining_stock') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <p class="text-xs text-slate-500">Jumlah terjual akan dihitung ulang dari stok awal dikurangi sisa stok.</p>
+                <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                    <button type="button" onclick="closeSaleEditModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Batal</button>
+                    <button type="submit" class="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-forest">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openSaleEditModal(button) {
+            const form = document.getElementById('sale-edit-form');
+            form.action = button.dataset.updateUrl;
+            document.getElementById('edit_sale_id').value = button.dataset.updateUrl.split('/').pop();
+            document.getElementById('edit_sale_price').value = button.dataset.price;
+            document.getElementById('edit_sale_initial_stock').value = button.dataset.initialStock;
+            document.getElementById('edit_sale_remaining_stock').value = button.dataset.remainingStock;
+
+            const modal = document.getElementById('sale-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('edit_sale_price').focus();
+        }
+
+        function closeSaleEditModal() {
+            const modal = document.getElementById('sale-edit-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        @if($errors->has('price') || $errors->has('initial_stock') || $errors->has('remaining_stock'))
+            if (@json(old('editing_sale'))) {
+                const failedSaleId = @json(old('sale_id'));
+                const failedSaleButton = [...document.querySelectorAll('[data-update-url]')]
+                    .find((button) => button.dataset.updateUrl.split('/').pop() === String(failedSaleId));
+
+                if (failedSaleButton) {
+                    openSaleEditModal(failedSaleButton);
+                    document.getElementById('edit_sale_price').value = @json(old('price'));
+                    document.getElementById('edit_sale_initial_stock').value = @json(old('initial_stock'));
+                    document.getElementById('edit_sale_remaining_stock').value = @json(old('remaining_stock'));
+                }
+            }
+        @endif
+    </script>
 @endsection

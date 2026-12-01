@@ -6,10 +6,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800">
-                    <span class="h-2 w-2 rounded-full bg-purple-600 animate-pulse"></span>
-                    Piket Jam 12:00 WIB
-                </span>
+                
                 <p class="text-sm font-semibold text-slate-500">{{ today()->translatedFormat('l, d F Y') }}</p>
             </div>
             <h1 class="mt-1 text-2xl font-bold text-slate-900">Pencatatan Kebersihan Toilet {{ $floor?->name ?? '' }}</h1>

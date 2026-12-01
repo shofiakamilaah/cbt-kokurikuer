@@ -13,11 +13,13 @@ use App\Models\SortedWaste;
 use App\Models\User;
 use App\Models\WasteDelivery;
 use App\Models\WednesdayCollection;
+use App\Services\XlsxSpreadsheet;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -138,7 +140,7 @@ class ProfileController extends Controller
         ];
 
         if (! empty($validated['password'])) {
-            $updateData['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
+            $updateData['password'] = Hash::make($validated['password']);
         }
 
         $user->update($updateData);
@@ -152,7 +154,7 @@ class ProfileController extends Controller
         return redirect()->route('profile.index')->with('success', 'Profil berhasil diperbarui.');
     }
 
-    public function export(Request $request): StreamedResponse|RedirectResponse
+    public function export(Request $request, XlsxSpreadsheet $spreadsheet): StreamedResponse|RedirectResponse
     {
         $user = $request->user();
         $this->authorizeArchive($user);
@@ -179,36 +181,18 @@ class ProfileController extends Controller
             $floorId,
         );
 
-        return response()->streamDownload(function () use ($query, $type): void {
-            $output = fopen('php://output', 'wb');
-            if ($output === false) {
-                throw new RuntimeException('Tidak dapat membuka aliran ekspor arsip.');
+        $rows = (function () use ($query, $type): \Generator {
+            foreach ($query->lazy(500) as $record) {
+                yield $this->formatRow($type, $record);
             }
+        })();
 
-            try {
-                if (fwrite($output, "\xEF\xBB\xBF") === false
-                    || fputcsv($output, $this->columns($type), ';', '"', '\\') === false) {
-                    throw new RuntimeException('Tidak dapat menulis judul kolom ekspor arsip.');
-                }
-
-                $query->chunk(500, function ($records) use ($output, $type): void {
-                    foreach ($records as $record) {
-                        $row = array_map(
-                            fn (string $cell): string => $this->escapeSpreadsheetFormula($cell),
-                            $this->formatRow($type, $record),
-                        );
-
-                        if (fputcsv($output, $row, ';', '"', '\\') === false) {
-                            throw new RuntimeException('Tidak dapat menulis baris ekspor arsip.');
-                        }
-                    }
-                });
-            } finally {
-                fclose($output);
-            }
-        }, 'arsip-'.$type.'-'.today()->format('Ymd').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return $spreadsheet->download(
+            $this->columns($type),
+            $rows,
+            'Arsip'.str_replace('_', '', ucwords($type, '_')),
+            'arsip-'.$type.'-'.today()->format('Ymd').'.xlsx',
+        );
     }
 
     private function validatedFilters(Request $request): array
@@ -332,7 +316,7 @@ class ProfileController extends Controller
             // Pemilahan sampah rombel
             'sorted_wastes' => $query->where('classroom_id', $user->classroom_id),
             // Catatan kegiatan rombel
-            'activity_logs' => $query->whereHas('user', fn (Builder $q) => $q->where('classroom_id', $user->classroom_id)),
+            'activity_logs' => $query->where('user_id', $user->id),
             // Piket toilet: jika petugas kebersihan/toilet yang membuka, tampilkan semua piket lantai/hari ini
             'toilet_duty' => $user->isSeniorStudent() ? $query->where('user_id', $user->id) : $query,
             // Pengumpulan limbah: jika petugas yang membuka, tampilkan semua penyetor hari ini
@@ -392,7 +376,7 @@ class ProfileController extends Controller
             'wednesday_collections' => ['Tanggal', 'Nama Penyetor', 'NIS', 'Rombel', 'Rayon', 'Jenis Limbah', 'Jumlah', 'Pencatat'],
             'canteen_sales' => ['Tanggal', 'Kantin', 'Nama Makanan', 'Harga Satuan', 'Stok Awal', 'Sisa Stok', 'Terjual', 'Total Penjualan', 'Petugas', 'Rombel'],
             'attendances' => ['Tanggal', 'Nama Siswa', 'NIS', 'Rombel', 'Rayon', 'Tugas', 'Lokasi', 'Status Kehadiran', 'Keterangan', 'Dicatat Oleh'],
-            'assignments' => ['Tanggal Dicatat', 'Semester', 'Nama Siswa', 'NIS', 'Rombel', 'Tugas', 'Dibuat Oleh'],
+            'assignments' => ['Tanggal Dicatat', 'Semester', 'Nama Siswa', 'NIS', 'Rombel', 'Rayon', 'Tugas', 'Dibuat Oleh'],
             'toilet_duty' => ['Tanggal', 'Lantai', 'Nama Siswa', 'NIS', 'Rombel', 'Rayon', 'Status Pelaksanaan Jam 12', 'Waktu Dicatat', 'Dicatat Oleh'],
         };
     }
@@ -423,7 +407,7 @@ class ProfileController extends Controller
                 $this->formatDecimal($record->organic_weight),
                 $this->formatDecimal($record->inorganic_weight),
                 $this->formatDecimal($record->residue_weight),
-                $this->formatDecimal((float)$record->organic_weight + (float)$record->inorganic_weight + (float)$record->residue_weight),
+                $this->formatDecimal((float) $record->organic_weight + (float) $record->inorganic_weight + (float) $record->residue_weight),
                 $record->user?->name ?? '-',
             ],
             'wednesday_collections' => [
@@ -468,6 +452,7 @@ class ProfileController extends Controller
                 $record->student?->name ?? '-',
                 $record->student?->nis ?? '-',
                 $record->student?->classroom?->name ?? '-',
+                $record->student?->rayon ?? '-',
                 $record->type_label,
                 $record->creator?->name ?? 'Guru',
             ],
@@ -488,14 +473,5 @@ class ProfileController extends Controller
     private function formatDecimal(mixed $value): string
     {
         return number_format((float) $value, 2, ',', '.');
-    }
-
-    private function escapeSpreadsheetFormula(string $value): string
-    {
-        if (str_starts_with($value, '=') || str_starts_with($value, '+') || str_starts_with($value, '-') || str_starts_with($value, '@')) {
-            return "'".$value;
-        }
-
-        return $value;
     }
 }

@@ -4,10 +4,10 @@
             {{-- Kolom 1: Profil & Identitas --}}
             <div class="space-y-4">
                 <div class="flex items-center gap-3">
-                    <span class="brand-mark text-sm font-black shadow-md">KW</span>
+                    <span class="brand-mark text-xs font-black shadow-md">BSA</span>
                     <div>
-                        <span class="text-base font-bold text-forest block leading-tight">Kokurikuler Wikrama</span>
-                        <span class="text-xs text-slate-500 font-medium">SMK Wikrama Bogor</span>
+                        <span class="text-base font-bold text-forest block leading-tight">BERSERI</span>
+                        <span class="text-xs text-slate-500 font-medium">Bersih, Sehat, Asri · SMK Wikrama Bogor</span>
                     </div>
                 </div>
                 <p class="text-xs leading-relaxed text-slate-600">

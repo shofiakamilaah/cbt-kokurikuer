@@ -1,6 +1,6 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
-@section('title', 'Beranda - Kokurikuler Wikrama')
+@section('title', 'Beranda - BERSERI (Bersih, Sehat, Asri)')
 
 @section('content')
     @auth

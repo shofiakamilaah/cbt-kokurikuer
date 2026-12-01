@@ -115,6 +115,7 @@
                         <th class="px-4 py-3.5">Rombel</th>
                         <th class="px-4 py-3.5">Minyak Jelantah</th>
                         <th class="px-4 py-3.5">Cangkang Telur</th>
+                        <th class="px-4 py-3.5 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -140,10 +141,35 @@
                                     <span class="text-xs text-slate-400">Tidak setor</span>
                                 @endif
                             </td>
+                            <td class="px-4 py-3.5 text-center">
+                                @if($collection['has_own_entries'])
+                                    <div class="inline-flex items-center gap-2">
+                                        <button type="button"
+                                                onclick="openCollectionEditModal(this)"
+                                                data-update-url="{{ route('duty.collections.update', $collection['contributor']) }}"
+                                                data-contributor-id="{{ $collection['contributor']->id }}"
+                                                data-cooking-oil-amount="{{ $collection['own_cooking_oil_amount'] > 0 ? $collection['own_cooking_oil_amount'] : '' }}"
+                                                data-has-eggshell="{{ $collection['own_has_eggshell'] ? '1' : '0' }}"
+                                                class="rounded-lg px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/5 transition">
+                                            Edit
+                                        </button>
+                                        <form action="{{ route('duty.collections.destroy', $collection['contributor']) }}" method="POST"
+                                              onsubmit="return confirm('Hapus semua setoran siswa ini yang kamu catat hari ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="rounded-lg px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
+                                @else
+                                    <span class="text-xs text-slate-400">-</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-4 py-10 text-center text-slate-400">
+                            <td colspan="5" class="px-4 py-10 text-center text-slate-400">
                                 Belum ada siswa yang menyetor limbah hari ini.
                             </td>
                         </tr>
@@ -152,4 +178,69 @@
             </table>
         </div>
     </section>
+
+    <div id="collection-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" aria-modal="true" role="dialog">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-bold text-slate-900">Edit Data Pengumpulan</h2>
+                <button type="button" onclick="closeCollectionEditModal()" class="text-slate-400 hover:text-slate-700" aria-label="Tutup">&times;</button>
+            </div>
+            <form id="collection-edit-form" method="POST" class="mt-4 space-y-4">
+                @csrf
+                @method('PUT')
+                <input id="edit_collection_contributor_id" name="contributor_id" type="hidden">
+                <input name="editing_collection" type="hidden" value="1">
+                <p class="text-xs text-slate-500">Tabel menampilkan total setoran hari ini; perubahan hanya berlaku untuk setoran yang kamu catat.</p>
+                <div>
+                    <label for="edit_cooking_oil_amount" class="mb-1 block text-sm font-semibold text-slate-700">Minyak Jelantah (liter)</label>
+                    <input id="edit_cooking_oil_amount" name="cooking_oil_amount" type="number" step="0.01" min="0.01" max="999"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </div>
+                <label class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                    <input id="edit_eggshell_submitted" name="eggshell_submitted" type="checkbox" value="1"
+                           class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary">
+                    Setor Cangkang Telur
+                </label>
+                <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                    <button type="button" onclick="closeCollectionEditModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Batal</button>
+                    <button type="submit" class="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-forest">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openCollectionEditModal(button) {
+            const form = document.getElementById('collection-edit-form');
+            form.action = button.dataset.updateUrl;
+            document.getElementById('edit_collection_contributor_id').value = button.dataset.contributorId;
+            document.getElementById('edit_cooking_oil_amount').value = button.dataset.cookingOilAmount;
+            document.getElementById('edit_eggshell_submitted').checked = button.dataset.hasEggshell === '1';
+
+            const modal = document.getElementById('collection-edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('edit_cooking_oil_amount').focus();
+        }
+
+        function closeCollectionEditModal() {
+            const modal = document.getElementById('collection-edit-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        @if($errors->has('cooking_oil_amount') || $errors->has('eggshell_submitted'))
+            if (@json(old('editing_collection'))) {
+                const failedContributorId = @json(old('contributor_id'));
+                const failedCollectionButton = [...document.querySelectorAll('[data-contributor-id]')]
+                    .find((button) => button.dataset.contributorId === String(failedContributorId));
+
+                if (failedCollectionButton) {
+                    openCollectionEditModal(failedCollectionButton);
+                    document.getElementById('edit_cooking_oil_amount').value = @json(old('cooking_oil_amount'));
+                    document.getElementById('edit_eggshell_submitted').checked = @json((bool) old('eggshell_submitted'));
+                }
+            }
+        @endif
+    </script>
 @endsection

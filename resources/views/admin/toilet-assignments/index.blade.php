@@ -14,7 +14,7 @@
             <a href="{{ route('admin.toilet-assignments.template') }}"
                class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition shadow-sm flex items-center gap-1.5">
                 <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span>Unduh Template CSV</span>
+                <span>Unduh Template Excel (.xlsx)</span>
             </a>
             <button type="button" onclick="openImportModal()"
                     class="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-forest transition shadow-sm flex items-center gap-1.5">
@@ -169,8 +169,8 @@
                 <input type="hidden" name="assignment_date" value="{{ $date }}">
 
                 <div>
-                    <label for="import_file" class="block text-sm font-semibold text-slate-700 mb-1">Berkas CSV / Excel (.csv, .txt) *</label>
-                    <input id="import_file" name="file" type="file" accept=".csv,.txt" required
+                    <label for="import_file" class="block text-sm font-semibold text-slate-700 mb-1">Berkas Excel / CSV (.xlsx, .csv, .txt) *</label>
+                    <input id="import_file" name="file" type="file" accept=".xlsx,.csv,.txt" required
                            class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-sm text-slate-600 focus:border-primary focus:ring-1 focus:ring-primary">
                 </div>
 

@@ -16,6 +16,7 @@ use App\Models\SortedWaste;
 use App\Models\User;
 use App\Models\WasteDelivery;
 use App\Models\WednesdayCollection;
+use App\Services\XlsxSpreadsheet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -92,7 +93,7 @@ class ProfileArchiveTest extends TestCase
             ->assertDontSee('Catatan teman satu rombel');
     }
 
-    public function test_archive_export_is_excel_compatible_and_keeps_student_classroom_scope(): void
+    public function test_archive_export_is_an_excel_workbook_and_keeps_student_classroom_scope(): void
     {
         $this->travelTo('2026-11-24 09:00:00');
         [$student, , $otherStudent] = $this->createArchiveData();
@@ -122,14 +123,44 @@ class ProfileArchiveTest extends TestCase
             'date' => today()->toDateString(),
         ]));
 
-        $response->assertDownload('arsip-activity_logs-20261124.csv');
-        $csv = $response->streamedContent();
+        $response->assertDownload('arsip-activity_logs-20261124.xlsx');
+        $workbook = $response->streamedContent();
+        $rows = $this->readXlsxRows($workbook);
 
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('Tanggal;Kegiatan;Rombel;Lantai;Keterangan;Foto;Pencatat', $csv);
-        $this->assertStringContainsString('Catatan untuk arsip', $csv);
-        $this->assertStringNotContainsString('Data rahasia rombel lain', $csv);
-        $this->assertStringNotContainsString('Data rahasia teman satu rombel', $csv);
+        $this->assertSame([
+            'Tanggal', 'Waktu', 'Rombel', 'Lantai', 'Jenis Kegiatan', 'Keterangan', 'Foto', 'Pencatat',
+        ], $rows[0]);
+        $this->assertContains('Catatan untuk arsip', $rows[1]);
+        $this->assertStringNotContainsString('Data rahasia rombel lain', $workbook);
+        $this->assertStringNotContainsString('Data rahasia teman satu rombel', $workbook);
+    }
+
+    public function test_assignment_archive_export_includes_student_rayon(): void
+    {
+        [, $teacher] = $this->createArchiveData();
+
+        $response = $this->actingAs($teacher)->get(route('profile.export', [
+            'type' => 'assignments',
+            'semester_id' => Semester::firstOrFail()->id,
+        ]));
+
+        $response->assertDownload('arsip-assignments-'.today()->format('Ymd').'.xlsx');
+        $rows = $this->readXlsxRows($response->streamedContent());
+
+        $this->assertSame([
+            'Tanggal Dicatat',
+            'Semester',
+            'Nama Siswa',
+            'NIS',
+            'Rombel',
+            'Rayon',
+            'Tugas',
+            'Dibuat Oleh',
+        ], $rows[0]);
+        $this->assertSame('Siswa Arsip', $rows[1][2]);
+        $this->assertSame('12500001', $rows[1][3]);
+        $this->assertSame('Rayon PPLG', $rows[1][5]);
+        $this->assertSame('Kebersihan', $rows[1][6]);
     }
 
     public function test_profile_archive_links_activity_photos_in_the_regular_table(): void
@@ -298,5 +329,18 @@ class ProfileArchiveTest extends TestCase
         ]);
 
         return [$student, $teacher, $otherStudent, $otherClassroom];
+    }
+
+    private function readXlsxRows(string $workbook): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'archive-xlsx-test-');
+        $this->assertNotFalse($path);
+        $this->assertNotFalse(file_put_contents($path, $workbook));
+
+        try {
+            return app(XlsxSpreadsheet::class)->readFirstWorksheet($path);
+        } finally {
+            unlink($path);
+        }
     }
 }
